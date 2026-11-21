@@ -66,17 +66,28 @@ try {
         throw new Error('Set PORT to an unprivileged TCP port between 1024 and 65535.');
     }
     const dbPath = path.resolve(process.env.DB_PATH || 'data/ecommerce.db');
-    if (!dbPath.startsWith('/var/lib/apex-goods/')) {
-        throw new Error('Set DB_PATH to a database under /var/lib/apex-goods. Keep the current database when updating.');
+    const projectDatabase = path.dirname(dbPath) === path.resolve('data') && /^[\w.+-]+$/.test(path.basename(dbPath));
+    if (!dbPath.startsWith('/var/lib/apex-goods/') && !projectDatabase) {
+        throw new Error('DB_PATH must point to /var/lib/apex-goods/ or an existing database directly inside the project data directory.');
     }
     console.log(origin.hostname, port, redirect);
+    if (projectDatabase) console.log(dbPath);
 } catch (error) {
     console.error(error.code === 'ERR_INVALID_URL' ? 'Invalid APP_ORIGIN in .env.' : error.message);
     process.exitCode = 1;
 }
 NODE
 ) || fail 'Fix the production settings before deploying.'
-read -r domain port redirect_domain <<< "$settings"
+mapfile -t settings_lines <<< "$settings"
+read -r domain port redirect_domain <<< "${settings_lines[0]}"
+project_db=${settings_lines[1]:-}
+db_write_setting=''
+
+if [[ -n $project_db ]]; then
+    db_dir="$app_dir/data"
+    [[ -d $db_dir && ! -L $db_dir && -f $project_db && ! -L $project_db && -s $project_db ]] ||
+        fail "Existing database required at $project_db. Check DB_PATH before deploying."
+fi
 
 sudo -v
 [[ -f $caddy_file && ! -L $caddy_file ]] || fail "Install the standard Caddy systemd service with $caddy_file."
@@ -137,6 +148,24 @@ if ! id "$app_user" >/dev/null 2>&1; then
     sudo useradd --system --user-group --home-dir /var/lib/apex-goods --shell /usr/sbin/nologin "$app_user"
 fi
 getent group "$app_user" >/dev/null && [[ $(id -u "$app_user") != 0 ]] || fail 'The apex-goods service user and group must be unprivileged.'
+
+if [[ -n $project_db ]]; then
+    db_files=("$project_db")
+    for file in "$project_db-wal" "$project_db-shm" "$project_db-journal"; do
+        [[ ! -L $file ]] || fail "SQLite journal path is a symlink: $file"
+        if [[ -e $file ]]; then
+            [[ -f $file ]] || fail "SQLite journal path is not a file: $file"
+            db_files+=("$file")
+        fi
+    done
+
+    # SQLite needs directory access to create its WAL and shared-memory files.
+    sudo chgrp -- "$app_user" "$db_dir" "${db_files[@]}"
+    sudo chmod g+rwxs,o-rwx -- "$db_dir"
+    sudo chmod g+rw,o-rwx -- "${db_files[@]}"
+    db_write_setting="ReadWritePaths=$db_dir"
+fi
+
 sudo chgrp -- "$app_user" "$env_file"
 chmod 640 -- "$env_file"
 sudo -u "$app_user" test -r "$app_dir/src/server.js" || fail "The $app_user user needs read and directory traversal access to $app_dir."
@@ -167,6 +196,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
+$db_write_setting
 
 [Install]
 WantedBy=multi-user.target

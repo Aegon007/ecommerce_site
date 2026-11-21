@@ -2,6 +2,8 @@
 
 A product catalog and inquiry site with a Node.js server, SQLite, and a private admin inbox. Visitors can browse product details and send general or product-specific inquiries. The frontend uses plain HTML, CSS, and JavaScript.
 
+已经装好 Caddy、准备从临时站接正式域名时，直接从下方的第 1 步开始。[正式上线操作顺序](#production-deploy)
+
 ## 本地启动
 
 需要 **Node.js 22.13 或更高版本**和 npm。在项目根目录执行 `npm ci` 安装依赖。SQLite 随 Node.js 提供，项目首次启动时会创建数据库。
@@ -149,6 +151,8 @@ npm ci && HOST=127.0.0.1 PORT=3000 NODE_ENV=development APP_ORIGIN=http://127.0.
 
 上面的测试命令让网站只监听服务器本机的 `127.0.0.1:3000`，所以通过公网 IP 直接打开网页或访问 `公网 IP:3000` 都连不到这个测试进程。想从浏览器直接打开一个 HTTPS 网址，可以让 Cloudflare Quick Tunnel 把流量转发到服务器本机。这个阶段可以先保留域名现有设置，服务器也无需开放网站端口。[Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
+这份预览命令用 `data/cloudflare-preview.db` 保存商品、图片、询盘和后台账号。准备接正式域名时，继续在同一个项目目录使用这份文件。
+
 <details>
 <summary>在 Ubuntu 20.04 上安装 cloudflared</summary>
 
@@ -172,7 +176,7 @@ sudo apt install cloudflared
    cloudflared tunnel --url http://127.0.0.1:3000 --allowed-mail 'your-email@example.com'
    ```
 
-2. 新开一个 SSH 窗口，进入项目目录并运行下面的命令。按提示粘贴隧道给出的 HTTPS 地址，再输入至少 12 个字符的测试后台密码。`APP_ORIGIN` 要与浏览器打开的地址一致，后台登录和询盘提交才会通过校验。
+2. 新开一个 SSH 窗口，进入项目目录并运行下面的命令。粘贴隧道给出的 HTTPS 地址。首次创建数据库时设置至少 12 个字符的后台密码，已有数据库时直接按 **Enter**，登录时照常用原密码。`APP_ORIGIN` 要与浏览器打开的地址一致。
 
    ```bash
    (
@@ -185,15 +189,189 @@ sudo apt install cloudflared
    )
    ```
 
-3. 在浏览器打开临时网址，先收邮件验证码，再浏览网站。后台路径是 `/admin.html`，用户名是 `admin`。测试图片和询盘保存在 `data/cloudflare-preview.db`，同一个数据库会保留第一次设定的密码。若想预览之前在 `data/preview.db` 编辑过的商品，先在原 SSH 测试后台改掉默认密码，再将上面的 `DB_PATH` 换成 `data/preview.db`。
+3. 在浏览器打开临时网址，先收邮件验证码，再浏览网站。后台路径是 `/admin.html`，用户名是 `admin`。商品、图片、询盘和管理员密码都随 `DB_PATH` 指向的数据库保存。
 
 临时网址在 `cloudflared` 停止后失效。重新启动隧道后，把新地址填给网站进程。若临时网址显示 `502`，先在 Ubuntu 执行 `curl -fsS http://127.0.0.1:3000/api/health`，确认网站进程已启动。[Cloudflare 隧道排查](https://developers.cloudflare.com/tunnel/troubleshooting/)
 
-## 测试通过后再部署正式网站（无需 Docker）
+<a id="production-deploy"></a>
+<a id="cloudflare-domain"></a>
 
-### 1. 安装 Caddy
+## 正式上线，按顺序操作（Caddy + Cloudflare）
 
-Caddy 接收公网请求，把请求转给本机的 Node.js，并自动申请 HTTPS 证书。部署脚本还会配置 Ubuntu 自带的 systemd，让网站随服务器启动。继续使用 Ubuntu 20.04 上线时，先查看下方的[上线安全设置](#上线安全设置)，确认该系统能收到安全补丁。
+适用于你现在的情况——Windows 11 电脑、Ubuntu 20.04 服务器、Caddy 已安装、域名在其他注册商购买、Cloudflare 账号刚注册好。按下面的第 1–8 步顺序完成。
+
+**先在 Cloudflare 添加域名和 DNS，再到原注册商更换 Nameserver，等域名激活后，在 Ubuntu 填写 `.env` 并部署。最后验证 HTTPS，开启橙云。**
+
+| 步骤 | 在哪里操作 | 完成后应该看到什么 |
+| --- | --- | --- |
+| 1. 添加域名 | Cloudflare | 账号里出现你的域名 |
+| 2. 填 DNS 记录 | Cloudflare | `@` 和 `www` 两条记录都是灰云 |
+| 3. 更换 Nameserver | 原注册商，随后回 Cloudflare | 域名状态变为 Active |
+| 4. 填网站配置 | Ubuntu SSH 终端 | 正式网址和现有数据库路径已写入 `.env` |
+| 5. 开放端口并部署 | 云服务器控制台、Ubuntu SSH 终端 | 正式域名的 HTTPS 页面可以打开 |
+| 6. 配置访客 IP | Ubuntu SSH 终端 | Caddy 配置检查通过 |
+| 7. 开启 Cloudflare 代理 | Cloudflare | Full (strict)、边缘证书 Active、网站记录橙云 |
+| 8. 检查网站 | Windows 浏览器 | 原商品、图片、后台和询盘可用 |
+
+下面以 `example.com`、`www.example.com` 和 `203.0.113.10` 为例。每次遇到它们，都换成你自己的域名和服务器公网 IPv4。原数据库继续用项目里的 `data/cloudflare-preview.db`。
+
+### 1. 在 Cloudflare 添加已买好的域名
+
+在 Windows 浏览器登录 Cloudflare，按下面的顺序点击。[打开 Cloudflare 控制台](https://dash.cloudflare.com/)
+
+1. 进入 **Domains（域名）**，点击 **Onboard a domain（添加域名）**。
+2. 输入 `example.com` 这样的根域名。输入框里只写域名本身。
+3. 选择 **Quick scan for DNS records**，点击 **Continue**。
+4. 选择 **Free** 套餐，继续到查看 DNS 记录的页面。[Cloudflare 域名接入说明](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/)
+
+**完成标志**是 Cloudflare 账号里出现这个域名，并能打开它的 DNS 记录页面。
+
+### 2. 在 Cloudflare 填好网站的 DNS 记录
+
+在接入向导的 DNS 页面，或进入该域名的 **DNS → Records**。点击 **Add record**，填写并保存以下两条记录。
+
+| Type | Name | IPv4 address / Target | Proxy status | TTL |
+| --- | --- | --- | --- | --- |
+| A | `@` | 服务器公网 IPv4，例如 `203.0.113.10` | DNS only（灰云） | Auto |
+| CNAME | `www` | 你的根域名，例如 `example.com` | DNS only（灰云） | Auto |
+
+`@` 表示根域名。先保持灰云，让 Caddy 稍后可以申请证书。已有旧的网站记录时，将目标改成自己的服务器。添加 `www` 的 CNAME 前，清掉同名的旧网站记录。只有服务器已配置公网 IPv6 时才保留网站的 AAAA 记录。[添加和修改 DNS 记录](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/)
+
+如果这个域名已经在收发邮件，对照原 DNS 页面保留 MX、SPF、DKIM、DMARC 和邮箱验证记录。邮件主机记录保持 DNS only。
+
+**完成标志**是 `@` 和 `www` 目标正确，两条记录都显示灰云。
+
+### 3. 到原注册商更换 Nameserver，再等 Cloudflare 激活
+
+1. 在 Cloudflare 接入向导中复制分配给你的两条 **Nameserver**，一般长得像 `某个名字.ns.cloudflare.com`。页面显示的两条地址就是你要填的值。
+2. 打开**购买域名的网站**，进入该域名的管理页面，找到 **Nameservers / 域名服务器 / DNS 服务器** 设置。
+3. 如果原来开启了 DNSSEC，先在注册商停用。选择自定义域名服务器，将原有 Nameserver 替换成 Cloudflare 的两条地址并保存。这里填写的是前一步复制的两个主机名。[更换域名服务器](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)
+4. 回到 Cloudflare 的 **Domains** 页面，等该域名状态从 **Pending Nameserver Update** 变成 **Active**。域名服务器变更需要时间，Cloudflare 文档提示可等待最多约 24 小时。[Cloudflare 激活状态](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/#35-verify-changes)
+
+域名以后继续在原注册商续费。新的 DNS 记录在 Cloudflare 添加和修改。
+
+**看到 Active 后再做第 4 步。**
+
+### 4. 在 Ubuntu 填写正式网站的 `.env`
+
+在 Ubuntu 的 SSH 终端进入**原来运行临时站的项目目录**。按你之前的终端记录，下面使用 `/opt/ecommerce_site`。先确认现在的数据库文件在这里。
+
+```bash
+cd /opt/ecommerce_site
+ls -lh data/cloudflare-preview.db
+```
+
+应显示这个文件及其大小。如果找不到文件，先确认进入的是原项目目录。接着创建或打开 `.env`。
+
+```bash
+(test -e .env || install -m 600 .env.example .env) && nano .env
+```
+
+将下面这些设置改为示例格式。把 `APP_ORIGIN` 换成你的正式 HTTPS 网址。`DB_PATH` 沿用现在的临时站数据库。已有 SMTP 配置时继续保存在同一文件中。
+
+```dotenv
+NODE_ENV=production
+HOST=127.0.0.1
+PORT=3000
+APP_ORIGIN=https://www.example.com
+TRUST_PROXY=true
+DB_PATH=data/cloudflare-preview.db
+SEED_DEMO_DATA=false
+ENABLE_DEMO_CHECKOUT=false
+```
+
+按 **Ctrl+O**，按 **Enter** 保存，再按 **Ctrl+X** 退出。已有数据库中的管理员密码会继续生效。
+
+**完成标志**是 `APP_ORIGIN` 填了正式网址、`DB_PATH=data/cloudflare-preview.db`。
+
+### 5. 开放网站端口，在 Ubuntu 启动正式服务
+
+先打开**云服务器控制台**，找到这台服务器的 **安全组 / 防火墙 / 入站规则**，允许公网访问 **TCP 80** 和 **TCP 443**。现有 SSH 规则也要保留。
+
+然后在 **Ubuntu SSH 终端**执行 `sudo ufw status`。如果显示 `Status: active`，执行下面两条命令放行网站端口。[Ubuntu 防火墙](https://ubuntu.com/server/docs/how-to/security/firewalls/)
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+```
+
+在运行临时站的窗口按 **Ctrl+C** 停止网站，也停止 Quick Tunnel。回到原项目目录，确认已经同步到包含现有数据库支持的新版代码，然后运行部署脚本。把参数换成你的根域名。
+
+```bash
+bash deploy/deploy-linux.sh example.com
+```
+
+脚本会启动正式网站并配置 Caddy。接着在 **Windows 浏览器**打开 `https://www.example.com/api/health`，应看到 `"status":"healthy"`。打开 `https://example.com/`，应跳转到 `https://www.example.com/`。Caddy 会自动申请和续期 HTTPS 证书。[Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https)
+
+**两个 HTTPS 地址正常后再做第 6 步。** 若证书申请或网站启动失败，在 Ubuntu 查看日志。
+
+```bash
+sudo journalctl -u apex-goods -u caddy -n 100 --no-pager
+```
+
+### 6. 在 Ubuntu 配置 Caddy 识别真实访客 IP
+
+网站会按访客 IP 对登录和询盘限流。先在 Ubuntu 执行下面的命令，获取 Cloudflare 当前使用的 IPv4 和 IPv6 网段。复制输出的整行内容。[Cloudflare 官方网段](https://www.cloudflare.com/ips/)
+
+```bash
+cf_ipv4=$(curl -fsS https://www.cloudflare.com/ips-v4) &&
+  cf_ipv6=$(curl -fsS https://www.cloudflare.com/ips-v6) &&
+  printf '%s\n%s\n' "$cf_ipv4" "$cf_ipv6" | paste -sd ' ' -
+```
+
+执行 `sudo nano /etc/caddy/Caddyfile`，在文件开头加入以下内容。把 `<CLOUDFLARE_CIDRS>` 换成刚才复制的整行网段。如果开头已有全局 `{ ... }`，将 `servers` 合入原来的全局块。[Caddy 可信代理](https://caddyserver.com/docs/caddyfile/options#trusted-proxies)
+
+```caddyfile
+{
+    servers {
+        trusted_proxies static <CLOUDFLARE_CIDRS>
+        client_ip_headers CF-Connecting-IP
+    }
+}
+```
+
+按 **Ctrl+O**、**Enter** 保存，**Ctrl+X** 退出，再验证并加载配置。
+
+```bash
+sudo -u caddy caddy validate --config /etc/caddy/Caddyfile &&
+  sudo systemctl reload caddy
+```
+
+**配置检查成功后再做第 7 步。**
+
+### 7. 回 Cloudflare 设置 HTTPS，再开启橙云
+
+这一步全部在 **Cloudflare 控制台**完成。
+
+1. 打开该域名的 **SSL/TLS → Overview**，将加密模式设为 **Full (strict)** 并保存。页面显示 **Automatic SSL/TLS** 与 **Custom SSL/TLS** 时，先选 **Custom SSL/TLS**，再选择 **Full (strict)**。[加密模式设置](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+2. 打开 **SSL/TLS → Edge Certificates**，等 **Universal SSL** 证书状态显示 **Active**。[边缘证书状态](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/)
+3. 打开 **DNS → Records**，分别编辑 `@` 和 `www` 的网站记录，将 **Proxy status** 切成 **Proxied（橙云）** 并保存。若有网站 AAAA 记录也一起切换。[灰云和橙云](https://developers.cloudflare.com/dns/proxy-status/)
+
+**完成标志**是 Full (strict)、边缘证书 Active、两条网站记录橙云。
+
+### 8. 在 Windows 浏览器检查正式网站
+
+打开 `https://www.example.com`，检查商品和图片。再进入 `/admin.html`，用原来的管理员密码登录。到 `/contact.html` 提交一条询盘，确认后台 **Inquiries** 能查到。已配置 SMTP 时，再确认业务邮箱收到邮件。
+
+还可以在 **Windows PowerShell** 检查是否经过 Cloudflare，下面命令的响应头中应包含 `cf-ray`。
+
+```powershell
+curl.exe -I https://www.example.com/
+```
+
+自定义 Cloudflare 规则时，让 `/.well-known/acme-challenge/*` 正常到达 Caddy，以便续期证书。网站后台 `/admin.html` 和 `/api/*` 应避开自定义缓存规则。
+
+### 日后改配置、更新代码和排查
+
+在原项目目录编辑 `.env` 后，重新运行同一条部署命令。更新代码时先执行 `git pull --ff-only`，再部署。
+
+```bash
+bash deploy/deploy-linux.sh example.com
+```
+
+**Pending Nameserver Update** 时核对第 3 步保存的两个域名服务器。**522** 时核对第 2 步的 IP、第 5 步的防火墙和 Caddy 是否运行。**526** 时检查第 5 步的源站 HTTPS 证书。[Cloudflare 522 排查](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/) · [Cloudflare 526 排查](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-526/)
+
+### 补充安装和部署方式
 
 <details>
 <summary>展开查看 Ubuntu 20.04 的 Caddy 安装命令</summary>
@@ -218,79 +396,12 @@ systemctl is-active caddy
 
 </details>
 
-### 2. 填写 `.env` 并连接域名
-
-`.env` 是服务器上的配置文件，用来保存正式域名、初始管理员密码和 SMTP 发信设置。它以 `.` 开头，是隐藏文件，可以用 `ls -a` 查看文件名。下面从模板创建 `.env`，已有文件时直接打开编辑。
-
-```bash
-(test -e .env || install -m 600 .env.example .env) && nano .env
-```
-
-在 nano 里找到以下设置，改成示例的格式。模板中某一行以 `#` 开头时，去掉该行开头的 `#` 才会生效。把 `www.example.com` 换成你的主站域名，`https://` 保留，地址末尾无需加 `/`。首次创建数据库时，把 `ADMIN_PASSWORD=""` 的引号内填上至少 **12 个字符**的独立密码，默认登录名是 `admin`。
-
-```dotenv
-NODE_ENV=production
-HOST=127.0.0.1
-PORT=3000
-APP_ORIGIN=https://www.example.com
-TRUST_PROXY=true
-DB_PATH=/var/lib/apex-goods/ecommerce.db
-ADMIN_PASSWORD=""
-SEED_DEMO_DATA=false
-ENABLE_DEMO_CHECKOUT=false
-```
-
-保存时按 **Ctrl+O**，按 **Enter** 确认文件名，再按 **Ctrl+X** 退出。`HOST=127.0.0.1` 让 Node.js 只接受服务器本机的连接，由 Caddy 对外服务。`DB_PATH` 是数据库文件的位置，第一次部署时会自动创建。已有正式数据时继续用原来的数据库，脚本部署的数据库放在 `/var/lib/apex-goods/` 下。需要发邮件时在同一个文件补齐 [SMTP 设置](#inquiry-email)。
-
-准备好上线时再配置域名。如果要用 Cloudflare，先在 Cloudflare 添加已买好的域名，回原注册商更换 Nameserver，再到 Cloudflare 配置 DNS 记录。按 [域名接入的第 1、2 步](#cloudflare-domain) 操作，初次配置 Caddy 证书时选 **DNS only**（灰云）。域名由原平台管理时，在原平台添加站点记录即可。根域名 `@` 用 `A` 记录填服务器公网 IPv4，`www` 用 `CNAME` 填根域名。可运行 `dig +short A www.example.com` 核对实际域名是否指向服务器。
-
-在云平台控制台找到**防火墙**或**安全组**的入站规则，开放网站用的 `80/tcp` 和 `443/tcp`，保留现有的 SSH 规则。应用的 `3000` 只供本机使用。Ubuntu 上可以用 `sudo ufw status` 检查本机防火墙。如果它显示 `Status: active`，还要运行下面两条命令。[Ubuntu 防火墙说明](https://ubuntu.com/server/docs/how-to/security/firewalls/)
-
-```bash
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-```
-
-### 3. 运行部署脚本并验证
-
-继续使用先前的普通 SSH 账号，在项目目录运行脚本。正式服务也要能运行 Node.js。如果测试时用的是仅为自己安装的 Node.js，可按上面的 `apt` 安装步骤配置系统版本。脚本需要修改系统配置时会调用 `sudo`。
-
-如果 `.env` 里用了 `https://www.example.com`，下面的参数 `example.com` 会把裸域名跳转到 `www`。换成你自己的根域名。如果主站直接用裸域名，或只配置了 `www` 这一条 DNS，运行 `bash deploy/deploy-linux.sh` 即可。
-
-```bash
-bash deploy/deploy-linux.sh example.com
-```
-
-脚本会用 npm 按 `package-lock.json` 安装网站依赖，创建专用账号 `apex-goods` 和数据库目录，配置网站的 systemd 服务和 Caddy。出现 `Local health check passed` 表示服务器本机的网站已运行。Caddy 接下来会用你的域名自动申请和续期证书。[Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https)
-
-```bash
-systemctl is-active apex-goods caddy
-curl -fsS http://127.0.0.1:3000/api/health
-```
-
-两个服务都应显示 `active`。`curl` 应返回包含 `"status":"healthy"` 和 `"database":"connected"` 的内容。再回到自己电脑的浏览器，用真实域名访问 `https://www.example.com`、`https://www.example.com/admin.html` 和 `https://www.example.com/contact.html`，实际登录后台并提交一条测试询盘。配置了 SMTP 时，也核对业务邮箱。使用 Cloudflare 时，确认源站的 HTTPS 已可访问，再按 [Cloudflare 第 3、4 步](#cloudflare-domain) 开启代理并复测。
-
-### 日后更新和排查
-
-新代码已推送到 GitHub 后，在服务器执行下面的命令。保留原来的 `DB_PATH` 和跳转参数。仅修改 `.env` 时，重新运行最后一条命令即可。
-
-```bash
-git pull --ff-only
-bash deploy/deploy-linux.sh example.com
-```
-
-如果部署或 HTTPS 检查有问题，在服务器查看日志。脚本会保留 Caddy 的全局设置和其他站点，已有手写的同名站点配置时请先备份，再移出旧块。
-
-```bash
-sudo journalctl -u apex-goods -u caddy -n 100 --no-pager
-```
-
 <a id="manual-linux-deploy"></a>
 
 <details>
 <summary>手动部署（需要自己维护服务配置时）</summary>
 
-安装 Caddy、配置域名和 `.env` 后，可用下面的步骤手动配置服务。用部署脚本时可以跳过本节。
+安装 Caddy、配置域名和 `.env` 后，可用下面的步骤手动配置服务。示例用 `/var/lib/apex-goods` 保存数据库。若从临时站沿用项目目录下的数据库，部署脚本会自动配置原文件的权限。
 
 1. 创建让 systemd 运行网站的专用账号 `apex-goods`、给它数据库目录和 `.env` 的读取权限，再用当前登录账号安装项目依赖。日常登录服务器仍使用原来的 SSH 账号。
 
@@ -303,7 +414,7 @@ sudo journalctl -u apex-goods -u caddy -n 100 --no-pager
    npm ci --omit=dev --ignore-scripts
    ```
 
-2. 运行 `sudo nano /etc/systemd/system/apex-goods.service`，粘贴下面的内容并保存。把 `WorkingDirectory` 和 `ExecStart` 中的 `/opt/ecommerce_website` 换成你的实际项目路径。用 `command -v node` 确认 `/usr/bin/node` 是否与你的 Node 路径一致。
+2. 运行 `sudo nano /etc/systemd/system/apex-goods.service`，粘贴下面的内容并保存。把 `WorkingDirectory` 和 `ExecStart` 中的 `/opt/ecommerce_site` 换成你的实际项目路径。用 `command -v node` 确认 `/usr/bin/node` 是否与你的 Node 路径一致。
 
    ```ini
    [Unit]
@@ -313,8 +424,8 @@ sudo journalctl -u apex-goods -u caddy -n 100 --no-pager
    [Service]
    User=apex-goods
    Group=apex-goods
-   WorkingDirectory=/opt/ecommerce_website
-   ExecStart=/usr/bin/node /opt/ecommerce_website/src/server.js
+   WorkingDirectory=/opt/ecommerce_site
+   ExecStart=/usr/bin/node /opt/ecommerce_site/src/server.js
    Restart=on-failure
    UMask=0077
    NoNewPrivileges=true
@@ -353,11 +464,12 @@ sudo journalctl -u apex-goods -u caddy -n 100 --no-pager
 
    `TRUST_PROXY=true` 只用于应用端口不公开、且反向代理会覆盖 `X-Real-IP` 的部署。否则设为 `false`，应用按实际连接地址限流。现有 Nginx 可以用 `proxy_set_header X-Real-IP $remote_addr;`，并保留原始 Host。
 
-使用 Cloudflare 时，按 [域名接入步骤](#cloudflare-domain) 配置 HTTPS 和访客 IP。手动部署后更新代码，在项目目录重新执行 `npm ci --omit=dev --ignore-scripts`，再执行 `sudo systemctl restart apex-goods`。
+手动部署完成后，继续上面第 6–8 步配置访客 IP 和 Cloudflare。日后更新代码，在项目目录重新执行 `npm ci --omit=dev --ignore-scripts`，再执行 `sudo systemctl restart apex-goods`。
 
 </details>
 
-## Docker Compose 部署（可选）
+<details>
+<summary>Docker Compose 部署（可选）</summary>
 
 服务器已经装有 Docker 时，可以让 Compose 安装 Node 依赖并管理应用进程。使用同一份 `.env`，至少填写 `APP_ORIGIN` 和 `ADMIN_PASSWORD`，然后执行：
 
@@ -372,66 +484,7 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 如果已经使用 `docker-compose.prod.yml`，继续在命令中加 `-f docker-compose.prod.yml`，沿用原来的数据库卷和 Nginx。该文件里的 Nginx HTTPS 示例需要填入正式域名和证书路径。切换 Compose 文件会切换数据库卷，迁移前先备份。重启或更新时请保留数据库卷。
 
-<a id="cloudflare-domain"></a>
-
-## 接入已注册的域名和 Cloudflare
-
-这里以 `www.example.com` 为网站主地址，`example.com` 自动跳转到 `www`。把示例域名和 IP 换成你自己的。上面的 Linux 直接部署和 Docker Compose + Caddy 都可以按这个流程配置。
-
-下文适用于用 Caddy 接收网站请求，再开启 Cloudflare 代理的正式部署。也可以在 Cloudflare 创建常驻 Tunnel，把自有域名绑定到该隧道的公开主机名，目标服务填 `http://127.0.0.1:3000`，这种接法不需要站点的公网 IP 记录。应用的 `APP_ORIGIN` 填浏览器打开的正式 HTTPS 网址，直接由 `cloudflared` 转给 Node.js 时保持 `TRUST_PROXY=false`。[Cloudflare 常驻 Tunnel 配置](https://developers.cloudflare.com/tunnel/get-started/)
-
-### 1. 将域名交给 Cloudflare 解析
-
-在 Cloudflare 控制台添加根域名 `example.com`。对照原 DNS 服务逐项核对导入的记录，尤其是邮箱用的 `MX`、发信服务要求的 SPF、DKIM、DMARC 和域名验证记录。邮件主机的 `A`、`AAAA` 或 `CNAME` 保持 **DNS only**（灰云）。[Cloudflare DNS 接入指南](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)
-
-如果原来开了 DNSSEC，先在注册商处停用旧 DNSSEC。然后在注册商将原有域名服务器替换为 Cloudflare 分配的两条 **Nameserver**，等控制台显示 **Active**。如需确认，可运行 `dig +short NS example.com`。域名仍在原注册商续费，DNSSEC 可以在激活后重新启用。域名已经由 Cloudflare 解析时，可以直接配置下一步。[Cloudflare DNSSEC 指南](https://developers.cloudflare.com/dns/dnssec/)
-
-### 2. 将网站域名指向服务器
-
-在 Cloudflare 的 **DNS → Records** 添加或更新以下记录。先用灰云直连服务器，让 Caddy 为两个域名申请证书，并确认网站可访问。
-
-| 类型 | 名称 | 目标 | 初始代理状态 |
-| --- | --- | --- | --- |
-| `A` | `@` | 服务器公网 IPv4，例如 `203.0.113.10` | DNS only（灰云） |
-| `CNAME` | `www` | `example.com` | DNS only（灰云） |
-
-服务器能通过公网 IPv6 提供网站时，也可以为 `@` 添加 `AAAA` 记录。确认服务器防火墙和云平台安全组开放 `80` 和 `443`。
-
-在 `.env` 中将 `APP_ORIGIN` 设为正式地址 `https://www.example.com`，并保留 `TRUST_PROXY=true`。登录和询盘提交都会校验请求来源，因此主地址要与 `APP_ORIGIN` 完全一致。首次部署时，DNS 验证通过后回到部署教程启动网站。已有服务改了 `.env` 时按原部署方式重新加载。
-
-如果运行部署脚本时传了 `example.com`，它会配置根域名跳转。手动配置 Caddy 时，展开 [手动部署](#manual-linux-deploy)，按第 3 步配置主站和跳转。
-
-### 3. 配置访客 IP 和 HTTPS 代理
-
-启用代理前，将下面的 `servers` 设置放进 Caddyfile 开头的全局 `{ ... }` 块。将 `<CLOUDFLARE_CIDRS>` 替换为 Cloudflare 官方列表的全部 IPv4 和 IPv6 网段，用空格分隔。这个设置让 Caddy 只从受信任的 Cloudflare 连接读取 `CF-Connecting-IP`。[Cloudflare 网段](https://www.cloudflare.com/ips/) · [Caddy 可信代理设置](https://caddyserver.com/docs/caddyfile/options#trusted-proxies)
-
-```caddyfile
-{
-    servers {
-        trusted_proxies static <CLOUDFLARE_CIDRS>
-        client_ip_headers CF-Connecting-IP
-    }
-}
-```
-
-部署脚本生成的代理块已使用 `header_up X-Real-IP {client_ip}`。手动配置 Caddy 时，将 `www.example.com` 代理块中的 `header_up` 更新为这一行，让应用按访客 IP 对登录和询盘限流。使用 Nginx 时，让证书覆盖两个域名并把根域名跳转到 `www`，再使用 `set_real_ip_from` 配置 Cloudflare 网段及 `real_ip_header CF-Connecting-IP;`，继续用 `$remote_addr` 向应用传递解析后的 IP。[Nginx Real IP 模块](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
-
-```sh
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-curl -fsS https://www.example.com/api/health
-curl -sSI https://example.com/
-```
-
-确认健康检查返回成功、根域名跳转到 `https://www.example.com/`。在 Cloudflare 的 **SSL/TLS → Overview** 将加密模式设为 **Full (strict)**，它会校验源站的 HTTPS 证书。[Full (strict) 模式](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
-
-把网站记录 `@` 和 `www` 改成 **Proxied**（橙云）。如果也加了网站的 `AAAA`，一起开启代理。到 **SSL/TLS → Edge Certificates** 确认 Universal SSL 边缘证书已生效。使用 Caddy 的 HTTP 验证自动续期时，让 `/.well-known/acme-challenge/*` 正常到达 Caddy，避免对此路径加缓存或验证挑战。[Cloudflare 代理状态](https://developers.cloudflare.com/dns/proxy-status/)
-
-### 4. 验证上线
-
-- 在外网运行 `curl -sSI https://www.example.com/`，检查响应头中有 `cf-ray`。再访问 `/api/health`，确认应用正常响应。[Cloudflare 响应头](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-ray)
-- 用正式域名打开 `/admin.html` 登录。到 `/contact.html` 提交一条测试询盘，确认后台能查到，业务邮箱也收到通知。自定义 Cloudflare 缓存规则时，避开 `/admin.html` 和 `/api/*`。
-- **522** 时检查 DNS 指向的公网 IP、Caddy 或 Nginx 进程，以及防火墙是否允许 Cloudflare 连接服务器。**526** 时检查源站证书是否过期、是否覆盖访问的域名，以及证书链是否完整。[Cloudflare 522 排查](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/) · [Cloudflare 526 排查](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-526/)
+</details>
 
 ## 更换商品图片
 
