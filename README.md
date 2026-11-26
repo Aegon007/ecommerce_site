@@ -4,6 +4,8 @@ A product catalog and inquiry site with a Node.js server, SQLite, and a private 
 
 已经装好 Caddy、准备从临时站接正式域名时，直接从下方的第 1 步开始。[正式上线操作顺序](#production-deploy)
 
+服务器已经在运行网站，只想升级代码时，直接看 [更新已运行的网站（保留现有数据）](#update-existing-site)。
+
 ## 本地启动
 
 需要 **Node.js 22.13 或更高版本**和 npm。在项目根目录执行 `npm ci` 安装依赖。SQLite 随 Node.js 提供，项目首次启动时会创建数据库。
@@ -363,7 +365,9 @@ curl.exe -I https://www.example.com/
 
 ### 日后改配置、更新代码和排查
 
-在原项目目录编辑 `.env` 后，重新运行同一条部署命令。更新代码时先执行 `git pull --ff-only`，再部署。
+只更新网站代码，按 [更新已运行的网站（保留现有数据）](#update-existing-site) 操作。域名、DNS 和 Cloudflare 设置可以继续沿用。
+
+如果修改了域名、端口等部署配置，在原项目目录编辑 `.env` 后，重新运行最初使用的部署命令。下例中的参数仍是跳转到主站的根域名。
 
 ```bash
 bash deploy/deploy-linux.sh example.com
@@ -464,7 +468,7 @@ systemctl is-active caddy
 
    `TRUST_PROXY=true` 只用于应用端口不公开、且反向代理会覆盖 `X-Real-IP` 的部署。否则设为 `false`，应用按实际连接地址限流。现有 Nginx 可以用 `proxy_set_header X-Real-IP $remote_addr;`，并保留原始 Host。
 
-手动部署完成后，继续上面第 6–8 步配置访客 IP 和 Cloudflare。日后更新代码，在项目目录重新执行 `npm ci --omit=dev --ignore-scripts`，再执行 `sudo systemctl restart apex-goods`。
+手动部署完成后，继续上面第 6–8 步配置访客 IP 和 Cloudflare。日后更新代码，按 [更新已运行的网站（保留现有数据）](#update-existing-site) 操作。
 
 </details>
 
@@ -483,6 +487,114 @@ curl -fsS http://127.0.0.1:3000/api/health
 默认 `docker-compose.yml` 将 Web 端口绑定在主机的 `127.0.0.1:3000`，可展开 [手动部署](#manual-linux-deploy)，按第 3 步配置主机上的 Caddy。容器将数据库保存在 `ecommerce_data` 卷内。修改 `.env` 后执行 `docker compose up -d --force-recreate web`，让容器读取新配置。更新代码用 `docker compose up -d --build`。
 
 如果已经使用 `docker-compose.prod.yml`，继续在命令中加 `-f docker-compose.prod.yml`，沿用原来的数据库卷和 Nginx。该文件里的 Nginx HTTPS 示例需要填入正式域名和证书路径。切换 Compose 文件会切换数据库卷，迁移前先备份。重启或更新时请保留数据库卷。
+
+</details>
+
+<a id="update-existing-site"></a>
+
+## 更新已运行的网站（保留现有数据）
+
+更新就在服务器的**原项目目录**进行。当前商品、上传的图片、询盘、管理员密码，以及新版的 Logo 和 Banner，都保存在 SQLite 数据库中。商品使用外部图片网址时，数据库保存的是图片网址，图片仍由原网站提供。只要继续使用同一份数据库，更新代码就会保留这些内容；新版启动时会自动补充所需的数据表。
+
+保留服务器的 `.env` 和 `data/`。你之前临时站使用的是 `data/cloudflare-preview.db`，以后接正式域名也可以一直用它；如果服务器实际使用其他数据库路径，就沿用实际路径。`.env` 中的 `ADMIN_PASSWORD` 只用于首次创建管理员，更新已有数据库不会用它覆盖现有密码。
+
+### 1. 先在 Windows 把这一版代码推送到 GitHub
+
+在 GitHub Desktop 打开 `ecommerce_website` 仓库，确认本次修改已经 **Commit**，再点 **Push origin**。记下当前分支名称。服务器只能拉取已经推送到 GitHub 的提交。
+
+### 2. 在 Ubuntu 进入原项目，确认运行方式
+
+以下命令都在 **Ubuntu 的 SSH 终端**运行。示例使用你之前的 `/opt/ecommerce_site`，如果实际目录不同，只改 `cd` 后面的路径。
+
+```bash
+cd /opt/ecommerce_site
+git branch --show-current
+git status --short
+systemctl is-active apex-goods
+```
+
+分支应与刚才推送的分支一致；`git status --short` 应没有输出。如果有服务器上的代码修改，先保留并处理这些修改，暂时不要继续拉取。如果服务显示 `active`，按下面第 3–5 步操作。品牌改为 Freeflyice 后，服务名称仍沿用 `apex-goods`。
+
+如果你仍通过 `sh ./run.sh` 在终端启动网站，或仍使用 Cloudflare 临时网址，直接看本节末尾的“临时测试站更新”。Docker 部署继续使用上面的 Docker 更新方式和原数据库卷。
+
+### 3. 先备份现有数据库和配置
+
+确认 `.env` 的 `DB_PATH` 指向当前在用的数据库。**不需要重新复制 `.env.example`，也不需要重新设置管理员密码。** 然后执行：
+
+```bash
+backup_dir="/var/lib/apex-goods/backups/before-update-$(date +%Y%m%d-%H%M%S)"
+sudo install -d -o apex-goods -g apex-goods -m 700 "$backup_dir" &&
+  sudo install -m 600 .env "$backup_dir/.env" &&
+  sudo -u apex-goods node src/backup-db.js "$backup_dir/site.db" &&
+  git rev-parse HEAD | sudo tee "$backup_dir/code-version.txt" > /dev/null
+```
+
+必须看到 `Created SQLite snapshot at .../site.db`，并且命令没有报错，才继续下一步。备份包含数据库中上传的图片、商品和管理员密码；备份程序会一并包含 SQLite WAL 中已经提交的数据，可以在网站运行时执行。
+
+执行 `printf '%s\n' "$backup_dir"` 可以查看本次备份目录。`.env` 中含有邮件密钥，备份应保持私有，并另外保存到你自己的安全存储中。
+
+### 4. 拉取代码，安装依赖并重启
+
+先拉取代码。这一步不会覆盖被 Git 忽略的 `.env` 和 `data/`：
+
+```bash
+git pull --ff-only
+```
+
+**拉取成功后**，执行下面的命令。安装依赖时会短暂停机，完成后重新启动网站；Caddy 和 Cloudflare 配置继续沿用。
+
+```bash
+sudo systemctl stop apex-goods &&
+  npm ci --omit=dev --ignore-scripts &&
+  sudo systemctl start apex-goods
+```
+
+如果拉取提示冲突、分支不一致或认证错误，先处理错误，不要继续下一条命令。若安装依赖失败，网站会保持停止；修复报错后重新执行 `npm ci --omit=dev --ignore-scripts && sudo systemctl start apex-goods`。
+
+### 5. 确认更新成功
+
+```bash
+systemctl is-active apex-goods
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+应看到 `active` 和 `"status":"healthy"`。如果 `.env` 的 `PORT` 不是 `3000`，将上面的端口换成原来的值。在 Windows 浏览器打开原网站，按 **Ctrl+F5** 刷新，确认商品、图片和原管理员密码都正常；进入后台的 **Appearance** 页面，可以设置 Logo 和首页 Banner，再提交一条测试询盘。
+
+启动失败时查看 `sudo journalctl -u apex-goods -n 100 --no-pager`。如果商品突然变空或原密码不对，先核对项目目录和 `DB_PATH`，确认服务读的是原数据库。保留当前文件与备份，先排查原因。
+
+<details>
+<summary>临时测试站更新：仍在终端启动，或仍用 Cloudflare 临时网址</summary>
+
+先完成上面的第 1 步。在运行网站的 SSH 窗口按 **Ctrl+C** 停止网站。若 `cloudflared` 仍在另一个窗口运行，可以让它继续开着，临时网址也继续使用。
+
+进入原项目目录。以下按你之前使用的 `data/cloudflare-preview.db` 备份；如果实际使用的是 `data/preview.db` 等其他文件，把 `DB_PATH` 换成实际值。
+
+```bash
+cd /opt/ecommerce_site
+backup_dir="$HOME/freeflyice-backups/before-update-$(date +%Y%m%d-%H%M%S)"
+install -d -m 700 "$backup_dir" &&
+  (umask 077; DB_PATH=data/cloudflare-preview.db node src/backup-db.js "$backup_dir/site.db") &&
+  (test ! -f .env || install -m 600 .env "$backup_dir/.env")
+```
+
+看到备份成功、没有报错后，拉取代码并安装依赖：
+
+```bash
+git pull --ff-only && npm ci --omit=dev --ignore-scripts
+```
+
+成功后，用**原来的启动方式、数据库路径和网址**重新启动。Cloudflare 临时站可以用下面的命令，输入仍在运行的隧道网址；已有数据库无需再设置初始密码，也不再填充演示商品。
+
+```bash
+(
+  IFS= read -r -p 'Cloudflare HTTPS URL: ' CF_PREVIEW_ORIGIN &&
+  HOST=127.0.0.1 PORT=3000 NODE_ENV=production APP_ORIGIN="$CF_PREVIEW_ORIGIN" \
+    DB_PATH=data/cloudflare-preview.db SEED_DEMO_DATA=false ENABLE_DEMO_CHECKOUT=false \
+    TRUST_PROXY=false sh ./run.sh
+)
+```
+
+同样将 `DB_PATH` 换成你实际在用的路径。若隧道也重启过，就输入隧道给出的新网址。网站启动后，按上面第 5 步检查网页、商品图片和原管理员密码；此方式没有 systemd 服务，跳过 `systemctl` 检查。
 
 </details>
 
