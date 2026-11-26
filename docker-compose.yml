@@ -16,7 +16,7 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - DB_PATH=/app/data/ecommerce.db
-      - STORE_NAME=Apex Goods Co.
+      - STORE_NAME=Freeflyice
     volumes:
       - ecommerce_data:/app/data
     healthcheck:

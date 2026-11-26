@@ -177,7 +177,7 @@ npm ci --omit=dev --ignore-scripts
 cat > "$work/$service" <<EOF
 $unit_marker
 [Unit]
-Description=Apex Goods website
+Description=Freeflyice website
 After=network.target
 
 [Service]

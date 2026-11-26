@@ -73,7 +73,7 @@ async function sendInquiryNotification(id) {
     });
     const delivery = await transporter.sendMail({
       from: config.from, to: config.to, replyTo: { address: inquiry.email, name: '' },
-      subject: `Apex Goods inquiry #${inquiry.id}`,
+      subject: `Freeflyice inquiry #${inquiry.id}`,
       text: [
         `Name: ${inquiry.name}`, `Email: ${inquiry.email}`,
         `Company: ${inquiry.company || '—'}`, `Product: ${inquiry.product_name || 'General inquiry'}`,

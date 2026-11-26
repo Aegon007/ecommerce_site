@@ -41,6 +41,55 @@ async function request(endpoint, method = 'GET', body, admin = false, headers = 
 }
 const order = items => ({ customer: { name: '<img src=x onerror=alert(1)>', email: 'buyer@example.com' }, shipping: { address: '1 Test Street', city: 'Testville', state: 'IL', postal_code: '60000', country: 'United States' }, items });
 
+test('appearance settings preserve transparent logos, validate banners and reject stale saves', async () => {
+  const initial = (await request('/api/site-settings')).data;
+  assert.equal(initial.revision, 0);
+  assert.equal((await request('/api/admin/site-settings')).status, 401);
+  assert.equal((await request('/api/admin/site-settings', 'PUT', { revision: 0, title: 'Blocked' })).status, 401);
+  assert.equal((await request('/api/admin/site-settings', 'PUT', { revision: 0, title: 'Blocked' }, true, { Origin: 'https://other.example' })).status, 403);
+
+  const logo = await sharp({ create: { width: 512, height: 512, channels: 4, background: { r: 30, g: 80, b: 120, alpha: 0.5 } } }).png().toBuffer();
+  const banner = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: '#e7a948' } }).jpeg().toBuffer();
+  const before = queryOne('SELECT COUNT(*) AS n FROM product_images').n;
+  const invalid = await request('/api/admin/site-settings', 'PUT', { revision: 0, logo_image: logo.toString('base64'), banner_image: logo.toString('base64') }, true);
+  assert.equal(invalid.status, 400);
+  assert.equal(queryOne('SELECT COUNT(*) AS n FROM product_images').n, before);
+
+  const saved = await request('/api/admin/site-settings', 'PUT', {
+    revision: 0, title: 'Freeflyice <new collection>', description: 'Choose your next product.',
+    button_text: 'Contact us', button_url: '/contact.html', banner_alt: 'New collection banner',
+    logo_image: logo.toString('base64'), banner_image: banner.toString('base64')
+  }, true);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.revision, 1);
+  const publicSettings = (await request('/api/site-settings')).data;
+  assert.deepEqual(publicSettings, saved.data);
+  const logoResponse = await fetch(base + saved.data.logo_url);
+  const logoMetadata = await sharp(Buffer.from(await logoResponse.arrayBuffer())).metadata();
+  assert.equal(logoMetadata.hasAlpha, true);
+  assert.equal(logoMetadata.width, 512);
+  const bannerResponse = await fetch(base + saved.data.banner_url);
+  assert.equal((await sharp(Buffer.from(await bannerResponse.arrayBuffer())).metadata()).width, 1600);
+  initSchema();
+  assert.deepEqual((await request('/api/site-settings')).data, publicSettings);
+
+  for (const button_url of ['javascript:alert(1)', '//outside.example', '/\\outside.example']) {
+    assert.equal((await request('/api/admin/site-settings', 'PUT', { revision: 1, button_url }, true)).status, 400);
+  }
+  const results = await Promise.all([
+    request('/api/admin/site-settings', 'PUT', { revision: 1, description: 'First edit' }, true),
+    request('/api/admin/site-settings', 'PUT', { revision: 1, description: 'Second edit' }, true)
+  ]);
+  assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+  const reset = await request('/api/admin/site-settings', 'PUT', { revision: 2, logo_image: null, banner_image: null }, true);
+  assert.equal(reset.status, 200);
+  assert.equal(reset.data.logo_url, initial.logo_url);
+  assert.equal(reset.data.banner_url, initial.banner_url);
+  assert.equal((await fetch(base + saved.data.logo_url)).status, 404);
+  assert.equal((await fetch(base + saved.data.banner_url)).status, 404);
+  assert.equal((await fetch(base + '/contact.html')).status, 200);
+});
+
 test('uploaded product images are validated, persisted and replaced with the product', async () => {
   const jpeg = async (background, width = 1000) => (await sharp({ create: { width, height: 800, channels: 3, background } })
     .jpeg().toBuffer()).toString('base64');

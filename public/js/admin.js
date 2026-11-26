@@ -1,5 +1,5 @@
 /**
- * Apex Goods Co. - Merchant Operations & Admin Dashboard Logic
+ * Freeflyice - Merchant Operations & Admin Dashboard Logic
  * Catalog, inquiries, orders and admin sign-in.
  */
 
@@ -125,7 +125,7 @@ async function initDashboardData() {
   for (const id of ['tab-overview', 'tab-orders']) {
     document.querySelector(`[data-tab="${id}"]`).hidden = !config.salesEnabled;
   }
-  const tasks = [loadInquiryInbox(), loadAdminProducts(), loadDatabaseInfo(), loadHealth()];
+  const tasks = [loadInquiryInbox(), loadAdminProducts(), loadDatabaseInfo(), loadHealth(), loadAppearance()];
   if (config.salesEnabled) tasks.push(loadMetrics(), loadOrders());
   await Promise.all(tasks);
 }

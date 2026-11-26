@@ -12,7 +12,7 @@ function renderOrder(order) {
     <h3 style="font-size:1rem;margin-bottom:.5rem">Your items</h3>${order.items.map(item => `<div class="summary-row" style="padding:.6rem 0;border-bottom:1px solid var(--border-subtle);gap:1rem"><div><strong style="font-size:.9rem">${escapeHTML(item.name)}</strong><p style="font-size:.8rem;color:var(--text-muted)">Qty ${item.quantity} × ${formatMoney(item.price)}</p></div><strong>${formatMoney(item.line_total ?? item.price * item.quantity)}</strong></div>`).join('')}
     <div style="background:var(--bg-secondary);border-radius:8px;padding:1.2rem;margin-top:1.5rem"><div class="summary-row"><span>Subtotal</span><span>${formatMoney(order.subtotal)}</span></div>${order.discount > 0 ? `<div class="summary-row"><span>Discount</span><span>−${formatMoney(order.discount)}</span></div>` : ''}<div class="summary-row"><span>Shipping</span><span>${order.shipping_fee === 0 ? 'FREE' : formatMoney(order.shipping_fee)}</span></div><div class="summary-row"><span>Tax</span><span>${formatMoney(order.tax)}</span></div><div class="summary-row summary-total"><span>${mock ? 'Demo total' : 'Order total'}</span><span>${formatMoney(order.total)}</span></div></div>`;
   root.hidden = false;
-  document.title = `${order.order_number} | Apex Goods Co.`;
+  document.title = `${order.order_number} | Freeflyice`;
 }
 document.addEventListener('DOMContentLoaded', async () => {
   const input = document.getElementById('track-order-input');

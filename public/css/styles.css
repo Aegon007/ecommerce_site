@@ -1,5 +1,5 @@
 /* ============================================================
-   Apex Goods Co. - Warm & Friendly Modern E-Commerce Theme
+   Freeflyice - Warm & Friendly Modern E-Commerce Theme
    Designed for warmth, approachable clarity, and high conversion
    ============================================================ */
 
@@ -1191,7 +1191,7 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
 .hero-copy h1 em { font-family: Georgia, serif; font-weight: 400; color: var(--primary); }
 .hero-description { max-width: 370px; color: var(--text-muted); font-size: .94rem; line-height: 1.8; }
 .hero-shop { margin-top: 1.6rem; padding: .85rem 1.3rem; font-size: .83rem; gap: 2rem; border-radius: 5px; box-shadow: none; }
-.hero-shop span { font-size: 1.2rem; }
+.hero-shop > span[aria-hidden] { font-size: 1.2rem; }
 .hero-footnote { display: flex; align-items: center; gap: .6rem; margin-top: 1.6rem; font-size: .66rem; color: var(--text-muted); }
 .little-line { width: 22px; height: 1px; background: #b6ad9e; }
 .hero-visual { position: relative; height: 450px; overflow: hidden; border-radius: 9px; background: #e9b847; }
@@ -1369,6 +1369,22 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none !important;
 
 #change-password-modal { margin: auto; }
 #change-password-modal::backdrop { background: rgba(45, 36, 30, .65); }
+
+.nav-brand-icon.has-site-logo { width: 42px; height: 42px; background: transparent; }
+.nav-brand-icon.has-site-logo img { width: 100%; height: 100%; object-fit: contain; }
+.storefront .hero-visual { height: auto; aspect-ratio: 8 / 5; }
+.hero-copy h1, .hero-description { overflow-wrap: anywhere; }
+.appearance-text-fields { max-width: 720px; margin-top: 1.5rem; }
+#appearance-fields { border: 0; min-width: 0; padding: 0; }
+.appearance-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+.appearance-image-card { padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+.appearance-image-card .product-image-crop:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+.appearance-image-card [data-logo-image] canvas { background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 / 16px 16px; }
+.appearance-reset { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+#appearance-status { margin: 1rem 0; }
+@media (max-width: 700px) {
+  .appearance-images { grid-template-columns: minmax(0, 1fr); }
+}
 #password-change-error { margin-bottom: 1rem; }
 #login-status:not(:empty) { margin-bottom: 1rem; color: var(--accent); }
 

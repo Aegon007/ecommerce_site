@@ -1,7 +1,7 @@
 {
   "name": "modern-ecommerce-platform",
   "version": "1.1.0",
-  "description": "Apex Goods product catalog and inquiry management",
+  "description": "Freeflyice product catalog and inquiry management",
   "main": "src/server.js",
   "type": "commonjs",
   "scripts": {

@@ -1,5 +1,5 @@
 /**
- * Apex Goods Co. - API Client & Notification Engine
+ * Freeflyice - API Client & Notification Engine
  * Same-origin requests use the browser's admin session cookie.
  */
 

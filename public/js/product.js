@@ -20,7 +20,7 @@ async function loadProductDetails() {
 }
 
 function renderProduct(product) {
-  document.title = `${product.name} | Apex Goods Co.`;
+  document.title = `${product.name} | Freeflyice`;
   document.getElementById('breadcrumb-category').textContent = product.category;
   document.getElementById('breadcrumb-title').textContent = product.name;
 

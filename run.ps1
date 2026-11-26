@@ -19,7 +19,7 @@ if ([version]($versionText.TrimStart('v').Split('-')[0]) -lt [version]'22.13.0')
 $portText = & $nodeExecutable -e "require('./src/config'); console.log(process.env.PORT || '3000')"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $storeUrl = "http://localhost:$($portText.Trim())"
-Write-Host "Apex Goods - $storeUrl" -ForegroundColor Green
+Write-Host "Freeflyice - $storeUrl" -ForegroundColor Green
 $browserJob = Start-Job -ArgumentList $storeUrl -ScriptBlock {
     param($url)
     for ($attempt = 0; $attempt -lt 15; $attempt++) {

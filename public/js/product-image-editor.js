@@ -10,18 +10,25 @@ async function isSupportedPhoto(file) {
   return jpeg || png || webp;
 }
 
-function createProductImageEditor(form) {
-  const container = form.querySelector('[data-product-image]');
+function createProductImageEditor(form, options = {}) {
+  const { selector = '[data-product-image]', title = 'Product image', width = PRODUCT_IMAGE_WIDTH,
+    height = PRODUCT_IMAGE_HEIGHT, minWidth = 400, minHeight = 320, transparent = false } = options;
+  const container = form.querySelector(selector);
   container.append(document.getElementById('product-image-template').content.cloneNode(true));
+  container.querySelector('legend').textContent = title;
   const fieldset = container.querySelector('fieldset');
   const fileInput = container.querySelector('input[type=file]');
   const requirements = container.querySelector('[data-requirements]');
-  requirements.id = `${form.id}-image-requirements`;
+  requirements.id = `${form.id}-${selector.replace(/[^a-z-]/g, '')}-requirements`;
+  requirements.textContent = `JPG, PNG or WebP · up to 10 MB · at least ${minWidth} × ${minHeight} px. Up to 6,000 px per side and 24 megapixels.`;
   fileInput.setAttribute('aria-describedby', requirements.id);
   const current = container.querySelector('[data-current]');
   const currentImage = current.querySelector('img');
   const crop = container.querySelector('[data-crop]');
   const preview = crop.querySelector('canvas');
+  preview.height = Math.round(preview.width * height / width);
+  preview.setAttribute('aria-label', `${title} crop preview`);
+  crop.querySelector('.product-image-hint').textContent = `Crop preview · saves at ${width} × ${height} px`;
   const zoom = crop.querySelector('[data-zoom]');
   const horizontal = crop.querySelector('[data-horizontal]');
   const vertical = crop.querySelector('[data-vertical]');
@@ -54,16 +61,19 @@ function createProductImageEditor(form) {
   }
 
   function paint(canvas) {
-    const aspect = PRODUCT_IMAGE_WIDTH / PRODUCT_IMAGE_HEIGHT;
-    const width = Math.min(photo.width, photo.height * aspect) / Number(zoom.value);
-    const height = width / aspect;
-    const x = (photo.width - width) * Number(horizontal.value) / 100;
-    const y = (photo.height - height) * Number(vertical.value) / 100;
-    const context = canvas.getContext('2d', { alpha: false });
+    const aspect = width / height;
+    const cropWidth = Math.min(photo.width, photo.height * aspect) / Number(zoom.value);
+    const cropHeight = cropWidth / aspect;
+    const x = (photo.width - cropWidth) * Number(horizontal.value) / 100;
+    const y = (photo.height - cropHeight) * Number(vertical.value) / 100;
+    const context = canvas.getContext('2d', { alpha: transparent });
     context.imageSmoothingQuality = 'high';
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(photo, x, y, width, height, 0, 0, canvas.width, canvas.height);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (!transparent) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    context.drawImage(photo, x, y, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
   }
 
   async function readPhoto() {
@@ -83,11 +93,11 @@ function createProductImageEditor(form) {
         throw new Error('This photo could not be opened. Try another image.');
       });
       if (request !== selection) return;
-      if (bitmap.width < 400 || bitmap.height < 320) throw new Error('Choose a photo at least 400 × 320 pixels.');
+      if (bitmap.width < minWidth || bitmap.height < minHeight) throw new Error(`Choose a photo at least ${minWidth} × ${minHeight} pixels.`);
       if (bitmap.width > 6000 || bitmap.height > 6000 || bitmap.width * bitmap.height > 24_000_000) {
         throw new Error('Choose a photo within 6,000 pixels per side and 24 megapixels.');
       }
-      zoom.max = Math.min(3, Math.floor(Math.min(bitmap.width / 400, bitmap.height / 320) * 100) / 100);
+      zoom.max = Math.min(3, Math.floor(Math.min(bitmap.width / minWidth, bitmap.height / minHeight) * 100) / 100);
       zoom.value = 1;
       horizontal.value = vertical.value = 50;
       photo = bitmap;
@@ -111,13 +121,14 @@ function createProductImageEditor(form) {
     if (status.hasAttribute('data-error')) throw new Error('Choose a valid photo or clear the selection.');
     if (!photo) return null;
     const canvas = document.createElement('canvas');
-    canvas.width = PRODUCT_IMAGE_WIDTH;
-    canvas.height = PRODUCT_IMAGE_HEIGHT;
+    canvas.width = width;
+    canvas.height = height;
     paint(canvas);
-    const jpeg = quality => new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-    let image = await jpeg(0.88);
-    if (image?.size > PRODUCT_IMAGE_UPLOAD_BYTES) image = await jpeg(0.72);
-    if (!image || image.type !== 'image/jpeg' || image.size > PRODUCT_IMAGE_UPLOAD_BYTES) {
+    const type = transparent ? 'image/png' : 'image/jpeg';
+    const encodeImage = quality => new Promise(resolve => canvas.toBlob(resolve, type, quality));
+    let image = await encodeImage(0.88);
+    if (image?.size > PRODUCT_IMAGE_UPLOAD_BYTES && !transparent) image = await encodeImage(0.72);
+    if (!image || image.type !== type || image.size > PRODUCT_IMAGE_UPLOAD_BYTES) {
       throw new Error('This crop could not be saved. Try a different photo.');
     }
     return new Promise((resolve, reject) => {

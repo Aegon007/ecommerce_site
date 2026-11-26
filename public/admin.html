@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Store Management Center | Apex Goods Co.</title>
+  <title>Store Management Center | Freeflyice</title>
   <link rel="stylesheet" href="/css/styles.css?v=warm_2" />
   <style>
     .admin-nav {
@@ -102,8 +102,8 @@
     <div class="container nav-container">
       <div style="display: flex; align-items: center; gap: 1rem;">
         <a href="/" class="nav-brand">
-          <div class="nav-brand-icon">A</div>
-          <span>APEX GOODS</span>
+          <div class="nav-brand-icon">F</div>
+          <span>Freeflyice</span>
         </a>
         <span style="background: var(--primary-light); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 800; border: 1px solid rgba(217, 83, 40, 0.3);">
           ADMIN
@@ -175,6 +175,7 @@
     <div class="admin-nav">
       <button class="admin-tab-btn active" data-tab="tab-inquiries">Inquiries</button>
       <button class="admin-tab-btn" data-tab="tab-inventory">Product catalog</button>
+      <button class="admin-tab-btn" data-tab="tab-appearance">Appearance</button>
       <button class="admin-tab-btn" data-tab="tab-overview" hidden>Business overview</button>
       <button class="admin-tab-btn" data-tab="tab-orders" hidden>Customer orders</button>
       <button class="admin-tab-btn" data-tab="tab-system">System status</button>
@@ -189,6 +190,39 @@
       <p id="inbox-feedback" class="contact-note" role="status"></p>
       <div id="inbox-list"></div>
       <div class="inbox-pagination"><button class="btn btn-secondary btn-sm" id="inbox-prev" type="button" hidden>Newer inquiries</button><button class="btn btn-secondary btn-sm" id="inbox-next" type="button" hidden>Older inquiries</button></div>
+    </section>
+
+    <section id="tab-appearance" class="admin-tab-content card" style="display:none" aria-labelledby="appearance-title">
+      <div class="inbox-toolbar">
+        <h2 id="appearance-title">Website appearance</h2>
+        <a href="/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">View website ↗</a>
+      </div>
+      <form id="appearance-form">
+        <fieldset id="appearance-fields" disabled>
+          <div class="appearance-text-fields">
+            <div class="form-group"><label class="form-label" for="banner-title">Banner title</label><input id="banner-title" class="form-control" name="title" maxlength="120" required /></div>
+            <div class="form-group"><label class="form-label" for="banner-description">Banner description</label><textarea id="banner-description" class="form-control" name="description" maxlength="600" rows="3" required></textarea></div>
+            <div class="form-grid-2">
+              <div class="form-group"><label class="form-label" for="banner-button-text">Button text</label><input id="banner-button-text" class="form-control" name="button_text" maxlength="60" required /></div>
+              <div class="form-group"><label class="form-label" for="banner-button-url">Button link</label><input id="banner-button-url" class="form-control" name="button_url" maxlength="500" placeholder="/#catalog" required /></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="banner-alt">Banner image description</label><input id="banner-alt" class="form-control" name="banner_alt" maxlength="200" required /></div>
+          </div>
+          <div class="appearance-images">
+            <div class="appearance-image-card">
+              <div data-logo-image></div>
+              <label class="appearance-reset"><input type="checkbox" name="reset_logo" /> Use default F logo</label>
+            </div>
+            <div class="appearance-image-card">
+              <div data-banner-image></div>
+              <label class="appearance-reset"><input type="checkbox" name="reset_banner" /> Use default banner photo</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save appearance</button>
+        </fieldset>
+      </form>
+      <p id="appearance-status" class="contact-note" role="status"></p>
+      <button id="appearance-reload" type="button" class="btn btn-secondary btn-sm">Reload saved settings</button>
     </section>
 
     <!-- TAB 1: OVERVIEW -->
@@ -561,14 +595,16 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="container footer-bottom" style="border: none; padding-top: 0;">
-      <div>© 2026 Apex Goods Co. Merchant Center</div>
+      <div>© 2026 Freeflyice Merchant Center</div>
       <a href="/">Back to Public Storefront</a>
     </div>
   </footer>
 
   <script src="/js/api.js?v=product_images"></script>
+  <script src="/js/site-settings.js"></script>
   <script src="/js/admin-inquiries.js"></script>
   <script src="/js/product-image-editor.js"></script>
+  <script src="/js/admin-appearance.js"></script>
   <script src="/js/admin.js?v=product_images"></script>
 </body>
 </html>

@@ -50,7 +50,7 @@ async function loadInquiryInbox({ cursors = inboxCursors, openId } = {}) {
             <div><dt>Email notification</dt><dd>${emailLabel}</dd></div></dl>
           <p class="inbox-message">${escapeHTML(inquiry.message)}</p>
           <div class="inbox-actions">
-            <a class="btn btn-primary btn-sm" href="mailto:${replyTo}?subject=Apex%20Goods%20inquiry%20INQ-${id}">Reply by email</a>
+            <a class="btn btn-primary btn-sm" href="mailto:${replyTo}?subject=Freeflyice%20inquiry%20INQ-${id}">Reply by email</a>
             <button class="btn btn-secondary btn-sm" type="button" data-inquiry-id="${id}" data-inquiry-status="${handled ? 'new' : 'handled'}">${handled ? 'Mark as new' : 'Mark as handled'}</button>
             ${data.emailConfigured && inquiry.can_retry ? `<button class="btn btn-secondary btn-sm" type="button" data-inquiry-id="${id}" data-retry-email>Retry notification</button>` : ''}
           </div>

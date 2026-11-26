@@ -10,6 +10,7 @@ const { seedData } = require('./seed');
 const { saveInquiry, sendInquiryNotification, listInquiries, updateInquiryStatus } = require('./inquiries');
 const { getAdminSession, sessionCookie, signIn, changeAdminPassword } = require('./admin-auth');
 const { PRODUCT_BODY_LIMIT, IMAGE_PATH, PLACEHOLDER, prepareProductImage, saveProductImage, releaseProductImage } = require('./product-images');
+const { getSiteSettings, updateSiteSettings } = require('./site-settings');
 
 if (process.env.SEED_DEMO_DATA === 'true' || (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO_DATA !== 'false')) seedData();
 const PUBLIC_DIR = fs.realpathSync(path.resolve(__dirname, '..', 'public'));
@@ -122,6 +123,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { status: 'healthy', database: queryOne('SELECT 1 AS alive').alive === 1 ? 'connected' : 'error', timestamp: new Date().toISOString(), uptime_seconds: Math.floor(process.uptime()), version: '1.1.0', environment: process.env.NODE_ENV || 'development', memory_mb: { rss: Math.round(process.memoryUsage().rss / 1024 / 1024), heapUsed: Math.round(process.memoryUsage().heapUsed / 1024 / 1024) } });
     }
     if (pathname === '/api/store-config' && method === 'GET') return sendJson(res, 200, store);
+    if (pathname === '/api/site-settings' && method === 'GET') return sendJson(res, 200, getSiteSettings());
     if (pathname === '/api/inquiries' && method === 'POST') {
       rateLimit(req, 'inquiry', 10);
       const body = await parseJsonBody(req);
@@ -216,6 +218,11 @@ const server = http.createServer(async (req, res) => {
       const session = getAdminSession(req);
       assert(session, 'Authentication required. Please sign in.', 401);
       const { username } = session;
+      if (pathname === '/api/admin/site-settings' && method === 'GET') return sendJson(res, 200, getSiteSettings());
+      if (pathname === '/api/admin/site-settings' && method === 'PUT') {
+        rateLimit(req, 'site-appearance', 20);
+        return sendJson(res, 200, await updateSiteSettings(await parseJsonBody(req, PRODUCT_BODY_LIMIT * 2)));
+      }
       if (pathname === '/api/admin/inquiries' && method === 'GET') {
         return sendJson(res, 200, listInquiries(query.get('before')));
       }
@@ -368,7 +375,7 @@ const server = http.createServer(async (req, res) => {
       return stream.pipe(res);
     }
     res.writeHead(404, { ...securityHeaders, 'Content-Type': 'text/html; charset=utf-8' });
-    res.end('<h1>Page not found</h1><a href="/">Return to Apex Goods</a>');
+    res.end('<h1>Page not found</h1><a href="/">Return to Freeflyice</a>');
   } catch (error) {
     if (error instanceof HttpError) return sendJson(res, error.status, { error: error.message });
     console.error('Request failed:', error);
@@ -379,7 +386,7 @@ server.requestTimeout = 30_000;
 server.headersTimeout = 15_000;
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  server.listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Apex Goods: http://localhost:${server.address().port}`));
+  server.listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Freeflyice: http://localhost:${server.address().port}`));
   server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Stop the existing server or set PORT to another port.` : error.message); process.exitCode = 1; db.close(); });
   const shutdown = () => {
     server.close(() => { db.close(); process.exit(0); });

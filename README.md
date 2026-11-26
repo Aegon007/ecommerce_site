@@ -1,4 +1,4 @@
-# Apex Goods Co.
+# Freeflyice
 
 A product catalog and inquiry site with a Node.js server, SQLite, and a private admin inbox. Visitors can browse product details and send general or product-specific inquiries. The frontend uses plain HTML, CSS, and JavaScript.
 
@@ -141,7 +141,7 @@ npm ci && HOST=127.0.0.1 PORT=3000 NODE_ENV=development APP_ORIGIN=http://127.0.
   ENABLE_DEMO_CHECKOUT=false TRUST_PROXY=false SMTP_HOST= sh ./run.sh
 ```
 
-终端看到 `Apex Goods: http://localhost:3000` 后，保持 SSH 窗口打开，在 **Windows 浏览器**访问 [网站首页](http://127.0.0.1:3300/)。用 `admin` / `123` 登录 [测试后台](http://127.0.0.1:3300/admin.html)，再到 [询盘页](http://127.0.0.1:3300/contact.html) 提交一条留言，确认它出现在后台的 **Inquiries**。如果这份测试数据库已经改过密码，使用改过的密码。
+终端看到 `Freeflyice: http://localhost:3000` 后，保持 SSH 窗口打开，在 **Windows 浏览器**访问 [网站首页](http://127.0.0.1:3300/)。用 `admin` / `123` 登录 [测试后台](http://127.0.0.1:3300/admin.html)，再到 [询盘页](http://127.0.0.1:3300/contact.html) 提交一条留言，确认它出现在后台的 **Inquiries**。如果这份测试数据库已经改过密码，使用改过的密码。
 
 测试完成后，在 SSH 窗口按 **Ctrl+C** 停止网站，释放服务器的 `3000` 端口。
 
@@ -418,7 +418,7 @@ systemctl is-active caddy
 
    ```ini
    [Unit]
-   Description=Apex Goods product catalog
+   Description=Freeflyice product catalog
    After=network.target
 
    [Service]
@@ -485,6 +485,14 @@ curl -fsS http://127.0.0.1:3000/api/health
 如果已经使用 `docker-compose.prod.yml`，继续在命令中加 `-f docker-compose.prod.yml`，沿用原来的数据库卷和 Nginx。该文件里的 Nginx HTTPS 示例需要填入正式域名和证书路径。切换 Compose 文件会切换数据库卷，迁移前先备份。重启或更新时请保留数据库卷。
 
 </details>
+
+## 修改 Logo 和首页 Banner
+
+以管理员身份打开 `/admin.html`，进入 **Appearance**。可以上传 Logo、替换首页首屏的 Banner 图片，并编辑 Banner 标题、说明、按钮文字、按钮链接和图片说明。按钮链接填写本站路径，例如 `/#catalog` 或 `/contact.html`。
+
+选图后用滑块调整裁剪范围，再点 **Save appearance**，刷新网站即可看到效果。**Clear selection** 撤销本次选图，**Use default F logo / Use default banner photo** 恢复默认素材。**Reload saved settings** 会重新载入已保存的设置。
+
+支持 JPG、PNG 和 WebP 原图，最多 10 MB。Logo 至少 128 × 128 像素，裁剪为 512 × 512 并保留透明背景。Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。两者都保存在当前 SQLite 数据库中，随数据库一起备份。
 
 ## 更换商品图片
 
@@ -562,6 +570,24 @@ SMTP_PASS="替换成发信密钥"
 系统先把询盘保存到数据库，再尝试发信。收到邮件后可以直接回复客户。若发信失败，在后台 **Inquiries** 打开该条留言查看邮件状态，修好 SMTP 配置后点击 **Retry notification**。
 
 配置完成后提交一次测试询盘，同时核对后台记录和业务邮箱是否收到邮件。
+
+## 后续在线购物规划
+
+目前先用现有 Node.js 网站运营 Freeflyice 的商品展示和询盘。待商品、价格、配送范围和收款方式明确后，再建设在线购买流程。当前的 `ENABLE_DEMO_CHECKOUT` 只用于演示下单，正式收款还需要接入支付通知、库存和售后流程。
+
+如果后期主要销售标准商品，希望团队在统一后台处理商品规格、订单、支付和物流，可以优先评估 **WordPress + WooCommerce**。WordPress 提供内容管理，WooCommerce 提供商店功能，需要配置和实测支付、运费、税费和通知。[WooCommerce 开店流程](https://woocommerce.com/document/woocommerce-setup-wizard/)
+
+| 方案 | 适合的后续需求 | 主要工作 |
+| --- | --- | --- |
+| 继续扩展当前 Node.js 网站 | 有定制报价、采购流程或业务系统集成，且有人持续开发 | 完成真实支付及回调校验、订单状态、库存、配送、退款、通知和运维 |
+| WordPress + WooCommerce | 标准商品零售，希望更多功能通过后台和成熟插件维护 | 配置主题、商品规格、支付与物流，维护 WordPress 和插件更新，并迁移现有内容 |
+
+采用 WooCommerce 时，可以按下面的阶段推进。
+
+1. 整理正式的商品 SKU、规格、库存、价格、运费、销售地区和退款规则，确定支付服务。
+2. 在独立测试环境搭建 WordPress + WooCommerce。WordPress 的标准部署需要 PHP 和 MySQL 或 MariaDB。[WordPress 环境要求](https://wordpress.org/about/requirements/)
+3. 从当前 SQLite 导出商品和图片，将图片导入 WordPress 媒体库，再通过 WooCommerce 的 CSV 导入器迁移商品。询盘保留为可查询的历史记录，Logo、Banner 和页面内容迁入新主题。为新后台设置管理员账号和密码。[WooCommerce 商品及图片导入](https://woocommerce.com/document/product-csv-importer-exporter/)
+4. 验证支付成功与失败、重复支付通知、库存、邮件、发货和退款。保留可用的商品网址，网址变化时配置跳转。确认测试通过后，再把正式域名切到新站，并保留旧站备份。
 
 ## Verification
 
