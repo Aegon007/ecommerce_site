@@ -36,7 +36,8 @@ worktree_status=$(git status --porcelain --untracked-files=normal)
 [[ -f src/backup-db.js && -d node_modules && ! -L node_modules ]] || fail 'The current checkout needs its backup script and installed dependencies.'
 
 previous=$(git rev-parse HEAD)
-git fetch --no-tags origin main
+git fetch --no-tags origin main ||
+    fail 'Cannot read origin/main. Check origin and configure the GitHub deploy key described in README before retrying.'
 target=$(git rev-parse 'FETCH_HEAD^{commit}')
 git merge-base --is-ancestor "$previous" "$target" || fail 'origin/main cannot fast-forward this checkout.'
 protected_files=$(git ls-tree --name-only "$target" -- .env data node_modules)

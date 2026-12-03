@@ -6,6 +6,8 @@ A product catalog and inquiry site with a Node.js server, SQLite, and a private 
 
 新建或迁移到另一台 OCI 服务器，使用 [OCI 首次上线指南](docs/deployment-oci.md)。
 
+配置客户询盘的邮件通知，按 [Resend 邮件配置指南](#inquiry-email) 从注册账号开始操作。
+
 ## 本地启动
 
 需要 **Node.js 22.13 或更高版本**和 npm。在项目根目录执行 `npm ci` 安装依赖。SQLite 随 Node.js 提供，项目首次启动时会创建数据库。
@@ -226,38 +228,104 @@ curl -fsS http://127.0.0.1:3000/api/health
 
 ## 更新已运行的网站（保留现有数据）
 
-在 Windows 测试并把代码推送到 GitHub 的 `main`。然后 SSH 登录 OCI，进入 `apex-goods` 正在使用的项目目录。要查目录，运行 `systemctl show apex-goods -p WorkingDirectory --value`。
+请用平时部署的 SSH 账号操作。仓库当前已设为 Public，服务器可通过 HTTPS 拉取代码。第一次使用更新脚本按下面的第 1–3 步完成，之后使用本节末尾的一条更新命令。
 
-**服务器已有更新脚本时，每次只运行这条命令**。
+### 这次已经手动执行了 git pull，接着怎么做
+
+`git pull` 把新版代码写入项目目录，运行中的 Node.js 服务需要重启才能加载新版后端。这次先安装与新版锁文件对应的依赖，再启动服务并检查健康接口。以下命令会在安装依赖期间短暂停站。
 
 ```bash
-bash deploy/update-linux.sh
+cd ~/ecommerce_site &&
+  sudo systemctl stop apex-goods &&
+  npm ci --omit=dev --ignore-scripts &&
+  sudo systemctl start apex-goods &&
+  curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-请用平时部署的 SSH 账号运行。脚本需要管理服务时会调用 `sudo`。公开仓库用 HTTPS 克隆后可以匿名拉取。 [GitHub HTTPS 说明](https://docs.github.com/en/get-started/git-basics/about-remote-repositories)
+接口返回 `"status":"healthy"` 后，在浏览器按 **Ctrl+F5** 刷新网站，用原密码检查后台和商品图片。服务器的 `.env` 和数据库继续沿用。若依赖安装报错，修复报错后重新执行上面的命令。若启动报错，用 `sudo journalctl -u apex-goods -n 100 --no-pager` 查看日志。端口使用线上 `PORT` 的实际值，默认是 `3000`。
+
+### 1. 在 Windows 推送代码，在 Ubuntu 进入原项目
+
+在 GitHub Desktop 提交修改并点 **Push origin**，确认 GitHub 仓库的 `main` 分支能看到 `deploy/update-linux.sh`。然后 SSH 登录 Ubuntu。你当前的目录是 `~/ecommerce_site`，执行下面两条。
+
+```bash
+cd ~/ecommerce_site
+systemctl show apex-goods -p WorkingDirectory --value
+```
+
+服务输出的目录应与当前项目一致。若不同，进入服务显示的实际目录，后续命令都在那个目录执行。
+
+### 2. 确认服务器可以读取 GitHub
+
+当前使用公开仓库的 HTTPS 地址时，执行下面的命令。成功会显示提交号和 `refs/heads/main`。
+
+```bash
+git ls-remote --exit-code origin refs/heads/main
+```
+
+成功后继续第 3 步。
 
 <details>
-<summary>第一次更新时，服务器上还没有 update-linux.sh</summary>
+<summary>以后改为私有仓库时，可配置只读 SSH 部署密钥</summary>
 
-先确保包含脚本的代码已推送到 GitHub。在服务器的原项目目录执行下面的命令。它先从 `origin/main` 取出脚本，再由脚本备份和更新正在使用的代码。
+若 `git pull` 或 `git fetch` 提示 `Password authentication is not supported`，说明 GitHub 没有接受这次 HTTPS 认证。GitHub 的 Git 操作已停用账号密码，HTTPS 需要 Token 等凭证。下面给服务器配置一把只读的 SSH 部署密钥，以后更新直接使用它。 [GitHub 认证说明](https://docs.github.com/en/get-started/git-basics/about-remote-repositories)
+
+**在 Ubuntu 生成密钥并显示公钥。** 以下命令会沿用同名的已有私钥，首次生成使用空口令，供更新脚本读取。私钥由当前 Linux 账号保管。
+
+```bash
+install -d -m 700 "$HOME/.ssh" &&
+  (test -f "$HOME/.ssh/ecommerce_github" ||
+    ssh-keygen -t ed25519 -C 'freeflyice-server-deploy' -f "$HOME/.ssh/ecommerce_github" -N '') &&
+  chmod 600 "$HOME/.ssh/ecommerce_github" &&
+  cat "$HOME/.ssh/ecommerce_github.pub"
+```
+
+**在 Windows 浏览器添加公钥。** 打开 GitHub 的 `Aegon007/ecommerce_site` 仓库，依次进入 **Settings → Deploy keys → Add deploy key**。Title 填 `OCI Freeflyice`，Key 粘贴上一条命令显示的完整 `ssh-ed25519 ...` 公钥，**Allow write access 保持未勾选**，再保存。复制的是 `.pub` 公钥文件的内容。 [GitHub 部署密钥说明](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+
+**回 Ubuntu，将当前仓库连接方式改为 SSH，并测试读取。**
+
+```bash
+git config --local core.sshCommand "ssh -i '$HOME/.ssh/ecommerce_github' -o IdentitiesOnly=yes" &&
+  git remote set-url origin git@github.com:Aegon007/ecommerce_site.git &&
+  git ls-remote --exit-code origin refs/heads/main
+```
+
+首次连接可能询问是否信任 `github.com`。若显示的是 Ed25519 指纹，应与 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` 一致，核对后输入 `yes`。成功时会输出一行提交号和 `refs/heads/main`。看到 `Permission denied (publickey)` 时，先确认公钥添加在这个仓库的 Deploy keys 中。 [GitHub 官方 SSH 指纹](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)
+
+</details>
+
+### 3. 下载临时更新脚本，再运行它
+
+GitHub 读取测试成功后，在同一个项目目录执行下面这一整段。这里的顺序是先用系统自带的 Git 下载代码对象，再用 `git show` 把其中的脚本提取到临时文件，最后由 Bash 执行这个临时文件。此时即使项目目录里还没有 `deploy/update-linux.sh`，也可以启动更新。
 
 ```bash
 (
-  update_script=$(mktemp) || exit 1
+  set -e
+  update_script=$(mktemp)
   trap 'rm -f -- "$update_script"' EXIT
-  git fetch --no-tags origin main &&
-    git show FETCH_HEAD:deploy/update-linux.sh > "$update_script" &&
-    bash "$update_script"
+
+  git fetch --no-tags origin main
+  git show FETCH_HEAD:deploy/update-linux.sh > "$update_script"
+  test -s "$update_script"
+  bash "$update_script"
 )
 ```
 
-</details>
+其中 `git fetch` 将远端提交下载到 Git 的内部存储，`git show` 将脚本写到临时文件。执行 `bash "$update_script"` 后，脚本才开始检查项目和备份数据。如果提示 `deploy/update-linux.sh` 在远端提交中不存在，先回到第 1 步确认包含脚本的提交已推送到 `main`。
 
 脚本会核对项目目录、`main` 分支和当前网站状态。它用当前进程实际打开的数据库进行 SQLite 在线备份，同时保存 `.env` 和旧提交号。备份目录在 `/var/lib/apex-goods/backups/`，每次路径会显示在终端。商品、上传的图片、询盘和管理员密码继续使用原数据库。
 
 备份完成后，脚本短暂停止服务，只以快进方式更新代码。依赖文件有变化时重装依赖，然后启动服务，从服务器检查本机 `/api/health` 和 `APP_ORIGIN` 下的公网 HTTPS 健康接口。看到 `Local and public HTTPS checks passed` 后，可从 Windows 打开正式站，确认商品、图片和原管理员密码。 [Freeflyice 正式站](https://www.freeflyice.com/)
 
 **失败时**，脚本会尝试恢复旧代码、旧依赖并启动旧版，终端会显示恢复结果和日志命令。回退发生在服务器上，修复有问题的提交并推送到 GitHub 后再运行更新。线上 SQLite 和 `.env` 保留原位，不自动还原备份，以保留更新期间已收到的询盘。未来如果有不兼容的数据库结构改动，需要先在数据库副本上验证旧版能否运行，再上线该版本。
+
+### 以后每次更新
+
+在 Windows 提交并推送到 `main` 后，SSH 登录 Ubuntu，进入同一项目目录，直接运行下面的脚本，由它完成备份、拉取和重启。脚本需要管理服务时会调用 `sudo`。
+
+```bash
+bash deploy/update-linux.sh
+```
 
 <details>
 <summary>第一次上线时改过服务器上的部署脚本</summary>
@@ -374,25 +442,123 @@ sudo -u apex-goods node src/backup-db.js /var/lib/apex-goods/ecommerce-backup.db
 
 <a id="inquiry-email"></a>
 
-## 询盘邮件
+## 询盘邮件，使用 Resend 从注册到测试
 
-在 `.env` 中填写发信服务提供的 SMTP 配置和你们的收件地址，保存后重启服务。下面以验证过发件域名的 Resend 为例，发件地址无需单独开通邮箱。生产密钥只放在服务器配置中。[Resend SMTP 配置](https://resend.com/docs/send-with-smtp)
+适用于当前已经上线的 `freeflyice.com`。客户提交留言后，网站先保存询盘，再通过 Resend 发一封通知到你们现有的邮箱。按下表和第 1–7 步依次完成。
+
+| 用途 | 本指南使用的值 | 你需要准备什么 |
+| --- | --- | --- |
+| 发信域名 | `notify.freeflyice.com` | 在 Resend 添加，在 Cloudflare 验证 |
+| 发件地址 | `inquiries@notify.freeflyice.com` | 域名验证通过后，填入服务器配置 |
+| 收件地址 | 你现有的真实邮箱 | 可以是现有 QQ、Gmail 或公司邮箱，先确认能够收信 |
+| SMTP 密码 | Resend API Key，通常以 `re_` 开头 | 在 Resend 创建后，保存在服务器 `.env` |
+
+`notify` 是本指南选用的专用发信子域名。验证完成后，可以直接使用该域名下的发件地址。业务收件地址填写你们正在使用的邮箱。 [Resend 发信域名说明](https://resend.com/docs/dashboard/domains/introduction) · [发件地址说明](https://resend.com/docs/knowledge-base/how-do-I-create-an-email-address-or-sender-in-resend)
+
+### 1. 在 Windows 浏览器注册 Resend
+
+1. 打开 Resend 注册页面，选择页面提供的注册方式，按提示完成账号注册。若提示验证邮箱，先到注册邮箱完成验证。 [Resend 注册](https://resend.com/signup)
+2. 登录后进入控制台，先使用 **Free** 套餐即可。目前免费额度为每天 100 封、每月 3,000 封，测试通知也计入额度。 [Resend 额度说明](https://resend.com/docs/knowledge-base/account-quotas-and-limits)
+3. 准备两个浏览器标签页，分别打开 Resend 控制台和 Cloudflare 控制台，接下来需要在两个页面之间复制 DNS 记录。
+
+### 2. 在 Resend 添加发信域名
+
+1. 进入 **Domains → Add domain**，域名填 `notify.freeflyice.com`。这里填写域名本身，Region 可以保持默认，保存域名。
+2. 打开这个域名的详情。如果页面提供 **Sign in to Cloudflare** 和 **Manual setup**，本指南使用 **Manual setup**，方便逐条核对记录。
+3. 使用 **Sending / Enable Sending** 对应的验证记录，Receiving 保持关闭。记录页面保持开着，下一步会用到每一条记录的 **Type、Name、Content / Value** 和 MX 的 **Priority**。 [Resend Cloudflare 接入指南](https://resend.com/docs/guides/dns/cloudflare)
+
+### 3. 在 Cloudflare 添加验证记录，再回 Resend 验证
+
+在 Cloudflare 打开 **freeflyice.com → DNS → Records → Add record**。每填完一条点 **Save**，直到 Resend 要求的发信记录都添加完成。Type 选择 Resend 显示的类型，TTL 选 **Auto**。 [Cloudflare 添加 DNS 记录](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/)
+
+下面是 TXT/MX 方式的常见字段对应关系。**实际记录的类型、名称、内容和优先级，以你的 Resend 域名详情页为准。** 尤其 DKIM 的长字符串和 MX 的服务器地址，要完整复制你页面里的值。
+
+| Resend 记录用途 | Cloudflare Type | Cloudflare Name 示例 | Content / Mail server | Priority |
+| --- | --- | --- | --- | --- |
+| DKIM 验证 | TXT | `resend._domainkey.notify` | 复制 Resend 的 DKIM 内容，通常是 `p=...` | 留空 |
+| Sending 中的 SPF 授权 | TXT | `send.notify` | 复制 Resend 的完整 SPF 内容 | 留空 |
+| Sending 中的退信反馈 | MX | `send.notify` | 复制 Resend 的 MX 服务器地址 | 按页面给定值，常见为 `10` |
+
+Resend 如果显示完整名称 `resend._domainkey.notify.freeflyice.com`，Cloudflare 的 Name 填 `resend._domainkey.notify`。同理，`send.notify.freeflyice.com` 对应 `send.notify`。若 Resend 已给出这种相对名称，直接复制即可。 [Resend 的字段映射](https://resend.com/docs/guides/dns/cloudflare#manual-setup)
+
+TXT 和 MX 记录本身没有橙云开关。如果你的 Resend 页面给的是 CNAME 验证记录，就逐条复制其 Type、Name 和 Target，并选择 **DNS only（灰云）**。网站原来的 `@`、`www` 记录和根域名的现有邮箱记录继续按原配置使用，这次新增的记录属于发信子域名。
+
+回到 Resend 的 `notify.freeflyice.com` 详情，点击 **Verify DNS Records**，等发信验证状态显示 **Verified**。若刚保存仍是 Pending，等几分钟后刷新，核对记录的名称和内容。完成标志是所需发信记录验证通过。 [Resend 域名状态说明](https://resend.com/docs/dashboard/domains/manage-domains)
+
+### 4. 在 Resend 创建网站专用 API Key
+
+1. 在 Resend 进入 **API Keys → Create API Key**。
+2. Name 填 `Freeflyice website`，Permission 选择 **Sending access**。如果有 Domain 选项，限定为刚验证的 `notify.freeflyice.com`。 [API Key 权限说明](https://resend.com/docs/api-reference/api-keys/create-api-key)
+3. 创建后立即复制完整密钥，暂存到你自己的密码管理器。密钥值创建后无法再次查看，下一步会填到服务器的 `SMTP_PASS`。 [Resend 密钥管理](https://resend.com/docs/dashboard/api-keys/introduction)
+
+### 5. 在 Ubuntu 修改现有的 .env
+
+SSH 登录 Ubuntu 后，进入当前项目并打开现有配置。按你现在的服务器目录执行下面两条。若服务在其他目录，使用 `systemctl show apex-goods -p WorkingDirectory --value` 显示的目录。
+
+```bash
+cd ~/ecommerce_site
+nano .env
+```
+
+在文件中找到或添加下面 **7 项邮件设置**，每一项保留一个有效值，行首的 `#` 表示注释，需要去掉。原来的 `DB_PATH`、`APP_ORIGIN`、管理员和其他设置继续使用现有值。
 
 ```dotenv
-INQUIRY_TO=sales@example.com
-INQUIRY_FROM=inquiries@notify.example.com
+INQUIRY_TO=replace-with-your-real-inbox@example.com
+INQUIRY_FROM=inquiries@notify.freeflyice.com
 SMTP_HOST=smtp.resend.com
 SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=resend
-SMTP_PASS="替换成发信密钥"
+SMTP_PASS="re_替换成第4步创建的完整APIKey"
 ```
 
-如果服务商提供 `587` 端口，配置 `SMTP_SECURE=false`，应用会要求 STARTTLS。已有可信 SMTP 中继也可以同时省略 `SMTP_USER` 和 `SMTP_PASS`。
+- `INQUIRY_TO` 必须改成你自己的真实收件邮箱，当前程序填写**一个邮箱地址**。
+- `INQUIRY_FROM` 使用上面的发件地址。如果你在第 2 步选择了其他子域名，这里同步使用那个已验证域名下的地址。当前程序接收纯邮箱地址，例如 `inquiries@notify.freeflyice.com`。
+- `SMTP_PASS` 填第 4 步保存的完整 API Key，保留双引号。其余 SMTP 项按上面填写。465 使用 TLS 加密连接。 [Resend SMTP 参数](https://resend.com/docs/send-with-smtp)
 
-系统先把询盘保存到数据库，再尝试发信。收到邮件后可以直接回复客户。若发信失败，在后台 **Inquiries** 打开该条留言查看邮件状态，修好 SMTP 配置后点击 **Retry notification**。
+按 **Ctrl+O → Enter → Ctrl+X** 保存退出。真实密钥只填在服务器的 `.env` 中，项目已忽略该文件。GitHub 中的 README 和 `.env.example` 只保留示例值。
 
-配置完成后提交一次测试询盘，同时核对后台记录和业务邮箱是否收到邮件。
+### 6. 重启网站，让邮件配置生效
+
+在 Ubuntu 执行。
+
+```bash
+sudo systemctl restart apex-goods &&
+  systemctl is-active apex-goods &&
+  curl -fsS http://127.0.0.1:3000/api/health
+```
+
+应看到 `active` 和 `"status":"healthy"`，端口按实际的 `PORT` 调整。随后在 Windows 浏览器登录 `https://www.freeflyice.com/admin.html`，进入 **Inquiries**。如果看到 **Email notifications are unconfigured** 或单条留言的 **Email unconfigured**，回第 5 步检查收发件邮箱、7 项设置是否生效，以及是否编辑了服务实际使用的 `.env`。后台识别到配置后，继续下一步测试实际发信。
+
+### 7. 通过真实网站提交一条测试询盘
+
+1. 在 Windows 浏览器打开 `https://www.freeflyice.com/contact.html`。如果你的主站使用根域名，就使用根域名下的同一路径。
+2. Name 填 `Resend test`，Email 填你能查看的测试客户邮箱，Message 填一段容易识别的文字，例如 `Freeflyice 首次 Resend 发信测试`，提交一次。
+3. 到后台 **Inquiries**，点 **Refresh**，展开新留言。看到 **Accepted by mail server**，表示 SMTP 服务已接受通知。程序先保存询盘，所以可以在这里检查是否成功记录客户留言。
+4. 打开 Resend 控制台的 **Emails**，找到对应收件地址和主题 `Freeflyice inquiry #编号`，检查投递状态。SMTP 发出的邮件同样会出现在这里。 [Resend SMTP 邮件记录](https://resend.com/docs/send-with-smtp#faq)
+5. 打开 `INQUIRY_TO` 对应的真实邮箱，同时检查收件箱和垃圾邮件。确认通知中包含客户姓名、邮箱和留言，再点邮件客户端的 **回复**，确认收件人是测试客户的 Email。网站设置了客户邮箱为 Reply-To。
+
+**完成标志**是后台有询盘记录、Resend 有对应发信记录、真实收件邮箱收到了通知。后台的邮件接受状态表示服务已接收发送请求，最终还要以收件邮箱实际收到为准。
+
+### 发信失败时，按现象排查
+
+先在 Ubuntu 查看网站日志。
+
+```bash
+sudo journalctl -u apex-goods -n 100 --no-pager
+```
+
+| 现象 | 检查和处理 |
+| --- | --- |
+| Resend 的域名仍是 Pending | 核对 Cloudflare 中验证记录的 Type、Name、Content，尤其 `notify` 是否保留，以及 CNAME 是否为 DNS only |
+| 后台提示 Email unconfigured | 核对第 5 步的 7 项，`INQUIRY_TO` 和 `INQUIRY_FROM` 各填一个纯邮箱地址，保存后重启 |
+| 日志有 EAUTH | 核对 `SMTP_USER=resend`、完整 API Key，以及 Key 的发信权限和允许的域名 |
+| 连接超时或 ECONNECTION、ESOCKET | 核对主机名和 TLS 配置，检查服务器的 DNS 与到 SMTP 端口的出站访问。465 无法连通时，可改为 `SMTP_PORT=587` 和 `SMTP_SECURE=false`，保存并重启，程序会使用 STARTTLS |
+| Resend 提示发件域名或地址有问题 | 确认 `INQUIRY_FROM` 使用第 2 步实际验证的域名，且 API Key 允许该域名 |
+| 后台显示 Accepted by mail server，但邮箱没收到 | 在 Resend 的 Emails 中检查是否退信或被拒收，核对真实收件地址，并检查垃圾邮件 |
+| 免费额度耗尽 | 在 Resend 查看额度，等额度恢复或升级后重试。每日额度按 UTC 零点恢复。 [额度及重试说明](https://resend.com/docs/knowledge-base/account-quotas-and-limits) |
+
+修复配置并重启后，在后台 **Inquiries** 展开之前发送失败或未配置邮件的留言，点 **Retry notification** 补发。当前程序通过这个按钮手动重试。测试成功后，后续新询盘会自动发出通知。
 
 ## 后续在线购物规划
 
