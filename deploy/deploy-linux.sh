@@ -89,7 +89,7 @@ if [[ -n $project_db ]]; then
         fail "Existing database required at $project_db. Check DB_PATH before deploying."
 fi
 
-sudo -v
+#sudo -v
 [[ -f $caddy_file && ! -L $caddy_file ]] || fail "Install the standard Caddy systemd service with $caddy_file."
 exec 9< /etc/caddy
 flock -n 9 || fail 'A deployment is already updating Caddy on this server.'
