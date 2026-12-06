@@ -3,17 +3,20 @@ let categories = [];
 let currentCategory = 'all';
 let searchQuery = '';
 let loaded = false;
+let currentCollection = 'all';
 
 function readFilters() {
   const params = new URLSearchParams(location.search);
   const category = params.get('cat') || 'all';
   currentCategory = categories.find(c => c.slug === category || c.name === category)?.name || 'all';
   searchQuery = params.get('q') || '';
+  currentCollection = ['hot', 'new'].includes(params.get('collection')) ? params.get('collection') : 'all';
+  document.getElementById('collection-filter').value = currentCollection;
   document.getElementById('search-input').value = searchQuery;
 }
 function writeFilters() {
   const url = new URL(location.href);
-  for (const [key, value] of [['cat', currentCategory === 'all' ? '' : categories.find(c => c.name === currentCategory)?.slug || currentCategory], ['q', searchQuery.trim()]]) {
+  for (const [key, value] of [['cat', currentCategory === 'all' ? '' : categories.find(c => c.name === currentCategory)?.slug || currentCategory], ['q', searchQuery.trim()], ['collection', currentCollection === 'all' ? '' : currentCollection]]) {
     if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
   }
   history.replaceState({}, '', url);
@@ -39,25 +42,24 @@ async function loadProducts() {
 function renderProducts() {
   if (!loaded) return;
   let filtered = allProducts.filter(p => currentCategory === 'all' || p.category === currentCategory);
+  if (currentCollection === 'hot' && allProducts.some(product => product.is_featured)) filtered = filtered.filter(product => product.is_featured);
+  if (currentCollection === 'new') {
+    if (allProducts.some(product => product.is_new)) filtered = filtered.filter(product => product.is_new);
+    filtered = filtered.slice().sort((a, b) => b.id - a.id);
+  }
   const term = searchQuery.toLowerCase().trim();
   if (term) filtered = filtered.filter(p => `${p.name} ${p.description} ${p.category}`.toLowerCase().includes(term));
   document.getElementById('product-count-display').textContent = `${filtered.length} ${filtered.length === 1 ? 'product' : 'products'}${term ? ` for “${searchQuery.trim()}”` : ''}`;
-  document.getElementById('clear-filters').hidden = currentCategory === 'all' && !term;
+  document.getElementById('clear-filters').hidden = currentCategory === 'all' && !term && currentCollection === 'all';
   const grid = document.getElementById('product-grid');
-  grid.innerHTML = filtered.length ? filtered.map(p => {
-    const href = `/product.html?slug=${encodeURIComponent(p.slug)}`;
-    return `<article class="product-card">
-      <div class="product-card-img-wrap"><a href="${href}" tabindex="-1" aria-hidden="true"><img src="${safeImageURL(p.image_url)}" alt="" loading="lazy" width="600" height="480" /></a></div>
-      <div class="product-card-body">
-        <div class="product-card-category">${escapeHTML(p.category)}</div>
-        <h3 class="product-card-title"><a href="${href}">${escapeHTML(p.name)}</a></h3>
-        <p class="product-card-desc">${escapeHTML(p.description)}</p>
-        <div class="product-card-footer"><a class="text-button" href="${href}" aria-label="View details for ${escapeHTML(p.name)}">View details <span aria-hidden="true">↗</span></a></div>
-      </div>
-    </article>`;
-  }).join('') : '<div class="catalog-empty"><h3>No products found.</h3><p>Try another search or explore the full collection.</p><button class="btn btn-secondary" data-clear-catalog>Clear filters</button></div>';
+  grid.innerHTML = filtered.length ? filtered.map(productCardMarkup).join('') : '<div class="catalog-empty"><h3>No products found.</h3><p>Try another search or explore the full collection.</p><button class="btn btn-secondary" data-clear-catalog>Clear filters</button></div>';
 }
-function resetFilters() { currentCategory = 'all'; searchQuery = ''; document.getElementById('search-input').value = ''; writeFilters(); renderCategories(); renderProducts(); }
+function resetFilters() {
+  currentCategory = 'all'; searchQuery = ''; currentCollection = 'all';
+  document.getElementById('search-input').value = '';
+  document.getElementById('collection-filter').value = 'all';
+  writeFilters(); renderCategories(); renderProducts();
+}
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('category-tabs').addEventListener('click', event => {
     const button = event.target.closest('[data-category]');
@@ -65,6 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
     currentCategory = button.dataset.category; writeFilters(); renderCategories(); renderProducts();
   });
   document.getElementById('search-input').addEventListener('input', event => { searchQuery = event.target.value; writeFilters(); renderProducts(); });
+  document.getElementById('collection-filter').addEventListener('change', event => { currentCollection = event.target.value; writeFilters(); renderProducts(); });
+  if (location.hash === '#search-input') document.getElementById('search-input').focus();
   document.getElementById('clear-filters').addEventListener('click', resetFilters);
   document.getElementById('product-grid').addEventListener('click', event => {
     if (event.target.closest('[data-retry-catalog]')) loadProducts();

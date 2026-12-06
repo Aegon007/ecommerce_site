@@ -132,9 +132,10 @@ function validateProduct(body, partial = false) {
     assert(typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1_000_000 && (field !== 'stock' || Number.isInteger(value)), `Invalid ${field}`);
     result[field] = field === 'stock' ? value : dollars(cents(value));
   }
-  if (body.is_featured !== undefined) {
-    assert([true, false, 0, 1].includes(body.is_featured), 'Invalid featured status');
-    result.is_featured = body.is_featured ? 1 : 0;
+  for (const field of ['is_featured', 'is_new']) {
+    if (body[field] === undefined) continue;
+    assert([true, false, 0, 1].includes(body[field]), 'Invalid product collection status');
+    result[field] = body[field] ? 1 : 0;
   }
   assert(Object.keys(result).length > 0, 'No product fields to update');
   return result;

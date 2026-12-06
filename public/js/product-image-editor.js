@@ -19,7 +19,7 @@ function createProductImageEditor(form, options = {}) {
   const fieldset = container.querySelector('fieldset');
   const fileInput = container.querySelector('input[type=file]');
   const requirements = container.querySelector('[data-requirements]');
-  requirements.id = `${form.id}-${selector.replace(/[^a-z-]/g, '')}-requirements`;
+  requirements.id = `${form.id}-${selector.replace(/[^a-z0-9-]/g, '')}-requirements`;
   requirements.textContent = `JPG, PNG or WebP · up to 10 MB · at least ${minWidth} × ${minHeight} px. Up to 6,000 px per side and 24 megapixels.`;
   fileInput.setAttribute('aria-describedby', requirements.id);
   const current = container.querySelector('[data-current]');

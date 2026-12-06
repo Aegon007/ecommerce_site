@@ -149,6 +149,18 @@ function imageAssetURL(value) {
   return /^https?:\/\/[^\s]+$/i.test(url) || /^\/(?!\/)[^\s]*$/.test(url) ? url : '/images/product-placeholder.svg';
 }
 function safeImageURL(value) { return escapeHTML(imageAssetURL(value)); }
+
+function productCardMarkup(product) {
+  const href = '/product.html?slug=' + encodeURIComponent(product.slug);
+  return `<article class="product-card">
+    <div class="product-card-img-wrap"><a href="${href}" tabindex="-1" aria-hidden="true"><img src="${safeImageURL(product.image_url)}" alt="" loading="lazy" width="600" height="480"/></a>
+      ${product.is_new ? '<span class="collection-tag">New</span>' : product.is_featured ? '<span class="collection-tag">Hot</span>' : ''}
+    </div>
+    <div class="product-card-body"><div class="product-card-category">${escapeHTML(product.category)}</div>
+      <h3 class="product-card-title"><a href="${href}">${escapeHTML(product.name)}</a></h3>
+      <div class="product-card-footer"><a class="text-button" href="${href}">View product <span aria-hidden="true">↗</span></a></div>
+    </div></article>`;
+}
 document.addEventListener('error', event => {
   if (event.target instanceof HTMLImageElement && !event.target.src.endsWith('/images/product-placeholder.svg')) {
     event.target.src = '/images/product-placeholder.svg';

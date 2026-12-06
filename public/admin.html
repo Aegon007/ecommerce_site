@@ -94,6 +94,7 @@
       border-color: var(--primary);
     }
   </style>
+  <link rel="stylesheet" href="/css/storefront.css"/>
 </head>
 <body>
 
@@ -175,7 +176,8 @@
     <div class="admin-nav">
       <button class="admin-tab-btn active" data-tab="tab-inquiries">Inquiries</button>
       <button class="admin-tab-btn" data-tab="tab-inventory">Product catalog</button>
-      <button class="admin-tab-btn" data-tab="tab-appearance">Appearance</button>
+      <button class="admin-tab-btn" data-tab="tab-appearance">Website settings</button>
+      <button class="admin-tab-btn" data-tab="tab-subscribers">Subscribers</button>
       <button class="admin-tab-btn" data-tab="tab-overview" hidden>Business overview</button>
       <button class="admin-tab-btn" data-tab="tab-orders" hidden>Customer orders</button>
       <button class="admin-tab-btn" data-tab="tab-system">System status</button>
@@ -194,37 +196,141 @@
 
     <section id="tab-appearance" class="admin-tab-content card" style="display:none" aria-labelledby="appearance-title">
       <div class="inbox-toolbar">
-        <h2 id="appearance-title">Website appearance</h2>
+        <h2 id="appearance-title">Website settings</h2>
         <a href="/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">View website ↗</a>
       </div>
       <form id="appearance-form">
         <fieldset id="appearance-fields" disabled>
           <div class="appearance-text-fields">
-            <div class="form-group"><label class="form-label" for="banner-title">Banner title</label><input id="banner-title" class="form-control" name="title" maxlength="120" required /></div>
-            <div class="form-group"><label class="form-label" for="banner-description">Banner description</label><textarea id="banner-description" class="form-control" name="description" maxlength="600" rows="3" required></textarea></div>
-            <div class="form-grid-2">
-              <div class="form-group"><label class="form-label" for="banner-button-text">Button text</label><input id="banner-button-text" class="form-control" name="button_text" maxlength="60" required /></div>
-              <div class="form-group"><label class="form-label" for="banner-button-url">Button link</label><input id="banner-button-url" class="form-control" name="button_url" maxlength="500" placeholder="/#catalog" required /></div>
+            <div class="form-group">
+              <label class="form-label" for="banner-title">Banner title</label>
+              <input id="banner-title" class="form-control" name="title" maxlength="120" required />
             </div>
-            <div class="form-group"><label class="form-label" for="banner-alt">Banner image description</label><input id="banner-alt" class="form-control" name="banner_alt" maxlength="200" required /></div>
+            <div class="form-group">
+              <label class="form-label" for="banner-description">Banner description</label>
+              <textarea id="banner-description" class="form-control" name="description" maxlength="600" rows="3" required>
+              </textarea>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="banner-button-text">Button text</label>
+                <input id="banner-button-text" class="form-control" name="button_text" maxlength="60" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="banner-button-url">Button link</label>
+                <input id="banner-button-url" class="form-control" name="button_url" maxlength="500" placeholder="/#catalog" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="banner-alt">Banner image description</label>
+              <input id="banner-alt" class="form-control" name="banner_alt" maxlength="200" required />
+            </div>
           </div>
           <div class="appearance-images">
             <div class="appearance-image-card">
-              <div data-logo-image></div>
-              <label class="appearance-reset"><input type="checkbox" name="reset_logo" /> Use default F logo</label>
+              <div data-logo-image>
+              </div>
+              <label class="appearance-reset">
+                <input type="checkbox" name="reset_logo" /> Use default F logo</label>
+              </div>
+              <div class="appearance-image-card">
+                <div data-banner-image>
+                </div>
+                <label class="appearance-reset">
+                  <input type="checkbox" name="reset_banner" /> Use default banner photo</label>
+                </div>
+              </div>
+              <div class="appearance-images">
+                <div class="appearance-image-card">
+                  <div data-banner2-image>
+                  </div>
+                  <label class="appearance-reset">
+                    <input type="checkbox" name="reset_banner2"/> Remove slide 2</label>
+                    <label class="form-label" for="banner2-alt">Slide 2 image description</label>
+                    <input class="form-control" id="banner2-alt" name="banner2_alt" maxlength="200"/>
+                  </div>
+                  <div class="appearance-image-card">
+                    <div data-banner3-image>
+                    </div>
+                    <label class="appearance-reset">
+                      <input type="checkbox" name="reset_banner3"/> Remove slide 3</label>
+                      <label class="form-label" for="banner3-alt">Slide 3 image description</label>
+                      <input class="form-control" id="banner3-alt" name="banner3_alt" maxlength="200"/>
+                    </div>
+                  </div>
+                  <section class="settings-section">
+                    <h3>Contact details</h3>
+                    <p class="contact-note">Saved in this server's database. Filled fields appear on the public website.</p>
+                    <div class="form-grid-2">
+                      <label class="form-group">Contact email<input name="contact_email" type="email" class="form-control" maxlength="254"/>
+                    </label>
+                    <label class="form-group">Phone<input name="contact_phone" class="form-control" maxlength="60"/>
+                  </label>
+                  <label class="form-group">WhatsApp number, including country code<input name="whatsapp_number" class="form-control" placeholder="Country code and digits" maxlength="16"/>
+                </label>
+                <label class="form-group">Address<textarea name="contact_address" class="form-control" rows="2" maxlength="500">
+                </textarea>
+              </label>
             </div>
-            <div class="appearance-image-card">
-              <div data-banner-image></div>
-              <label class="appearance-reset"><input type="checkbox" name="reset_banner" /> Use default banner photo</label>
-            </div>
+          </section>
+          <section class="settings-section">
+            <h3>Newsletter & footer</h3>
+            <div class="form-group">
+              <label>Subscription title<input name="newsletter_title" class="form-control" maxlength="120"/>
+            </label>
           </div>
-          <button type="submit" class="btn btn-primary">Save appearance</button>
-        </fieldset>
-      </form>
+          <div class="form-group">
+            <label>Subscription description<input name="newsletter_description" class="form-control" maxlength="400"/>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Footer note<input name="footer_note" class="form-control" maxlength="300"/>
+        </label>
+      </div>
+    </section>
+    <section class="settings-section">
+      <h3>Payment names</h3>
+      <label class="form-label" for="footer-payment-methods">Names shown below About and Social, one per line</label>
+      <textarea id="footer-payment-methods" name="payment_methods" class="form-control" rows="3" maxlength="327"></textarea>
+    </section>
+    <section class="settings-section">
+      <h3>About Freeflyice links</h3>
+      <div data-settings-list="footer_links">
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-setting="footer_links">Add footer link</button>
+    </section>
+    <section class="settings-section">
+      <h3>Social links</h3>
+      <p class="contact-note">Add your profile URL to make a name clickable. A blank URL displays the name as text.</p>
+      <div data-settings-list="social_links">
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-setting="social_links">Add social link</button>
+    </section>
+    <section class="settings-section">
+      <h3>Our story</h3>
+      <label for="about-text" class="form-label">Text on the Our story page</label>
+      <textarea id="about-text" name="about_text" class="form-control" rows="6" maxlength="10000">
+      </textarea>
+    </section>
+    <section class="settings-section">
+      <h3>Refund/Return Policy</h3>
+      <label class="form-label" for="returns-text">Text on the refund and return policy page</label>
+      <textarea id="returns-text" name="returns_text" class="form-control" rows="6" maxlength="10000"></textarea>
+    </section>
+    <section class="settings-section">
+      <h3>Frequently asked questions</h3>
+      <div data-settings-list="faqs">
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-setting="faqs">Add question</button>
+    </section>
+    <button type="submit" class="btn btn-primary">Save website settings</button>
+  </fieldset>
+</form>
       <p id="appearance-status" class="contact-note" role="status"></p>
       <button id="appearance-reload" type="button" class="btn btn-secondary btn-sm">Reload saved settings</button>
     </section>
 
+    <section id="tab-subscribers" class="admin-tab-content card" style="display:none" aria-labelledby="subscribers-title"><div class="inbox-toolbar"><h2 id="subscribers-title">Newsletter subscribers</h2><div><button class="btn btn-secondary btn-sm" type="button" id="subscribers-refresh">Refresh</button><a class="btn btn-primary btn-sm" href="/api/admin/subscribers.csv">Export CSV</a></div></div><p class="contact-note">People who agreed to receive product updates. Use your email platform to manage campaigns and unsubscribe requests.</p><p id="subscribers-status" role="status"></p><div id="subscribers-list"></div></section>
     <!-- TAB 1: OVERVIEW -->
     <div id="tab-overview" class="admin-tab-content" style="display: none;">
       <div class="metrics-grid">
@@ -491,7 +597,7 @@
 
         <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
           <input type="checkbox" name="is_featured" id="chk-featured" />
-          <label for="chk-featured" style="color: var(--text-main); font-size: 0.9rem; font-weight: 600; cursor: pointer;">Feature this item on homepage hero grid</label>
+          <label for="chk-featured" style="color: var(--text-main); font-size: 0.9rem; font-weight: 600; cursor: pointer;">Show in Hot Sale</label><label class="appearance-reset"><input type="checkbox" name="is_new"/> Show in New Arrival</label>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
@@ -555,7 +661,7 @@
 
         <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
           <input type="checkbox" name="is_featured" id="edit-chk-featured" />
-          <label for="edit-chk-featured" style="color: var(--text-main); font-size: 0.9rem; font-weight: 600; cursor: pointer;">Feature this item on homepage</label>
+          <label for="edit-chk-featured" style="color: var(--text-main); font-size: 0.9rem; font-weight: 600; cursor: pointer;">Show in Hot Sale</label><label class="appearance-reset"><input type="checkbox" name="is_new"/> Show in New Arrival</label>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
@@ -605,6 +711,7 @@
   <script src="/js/admin-inquiries.js"></script>
   <script src="/js/product-image-editor.js"></script>
   <script src="/js/admin-appearance.js"></script>
+  <script src="/js/admin-subscribers.js"></script>
   <script src="/js/admin.js?v=product_images"></script>
 </body>
 </html>

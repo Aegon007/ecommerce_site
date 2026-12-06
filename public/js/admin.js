@@ -125,7 +125,7 @@ async function initDashboardData() {
   for (const id of ['tab-overview', 'tab-orders']) {
     document.querySelector(`[data-tab="${id}"]`).hidden = !config.salesEnabled;
   }
-  const tasks = [loadInquiryInbox(), loadAdminProducts(), loadDatabaseInfo(), loadHealth(), loadAppearance()];
+  const tasks = [loadInquiryInbox(), loadAdminProducts(), loadDatabaseInfo(), loadHealth(), loadAppearance(), loadSubscribers()];
   if (config.salesEnabled) tasks.push(loadMetrics(), loadOrders());
   await Promise.all(tasks);
 }
@@ -518,6 +518,7 @@ function openEditProductModal(productId) {
   productImageEditors.get(form).reset(product.image_url);
   form.elements.namedItem('description').value = product.description;
   form.elements.namedItem('is_featured').checked = Boolean(product.is_featured);
+  form.elements.namedItem('is_new').checked = Boolean(product.is_new);
 
   const modal = document.getElementById('edit-product-modal');
   if (modal) modal.classList.add('active');
@@ -555,6 +556,7 @@ async function handleProductSubmit(event) {
     compare_at_price: form.elements.namedItem('compare_at_price').value ? parseFloat(form.elements.namedItem('compare_at_price').value) : null,
     stock: parseInt(form.elements.namedItem('stock').value, 10),
     description: form.elements.namedItem('description').value,
+    is_new: form.elements.namedItem('is_new').checked,
     is_featured: form.elements.namedItem('is_featured').checked
   };
 

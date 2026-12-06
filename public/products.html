@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="description" content="Explore the Freeflyice product collection and ask us for details."/>
+<title>Product collection | Freeflyice</title>
+<link rel="stylesheet" href="/css/styles.css"/>
+<link rel="stylesheet" href="/css/storefront.css"/>
+</head>
+<body class="storefront fly-site">
+<header class="navbar" data-site-header>
+<a href="/">Freeflyice</a>
+</header>
+<main>
+<section class="catalog-section" id="catalog" aria-labelledby="catalog-title">
+<div class="container">
+      <div class="catalog-heading">
+<h2 id="catalog-title">Product collection</h2>
+</div>
+      <div class="catalog-tools">
+<label>Search products<input id="search-input" type="search" class="form-control" placeholder="Search the collection" autocomplete="off"/>
+</label>
+<label>Collection<select id="collection-filter" class="form-control">
+<option value="all">All products</option>
+<option value="hot">Hot Sale</option>
+<option value="new">New Arrival</option>
+</select>
+</label>
+</div>
+<div class="catalog-header">
+<div class="category-tabs" id="category-tabs" role="group" aria-label="Product categories">
+<button class="cat-tab active" data-category="all">All products</button>
+</div>
+</div>
+      <div class="catalog-meta">
+<span id="product-count-display" role="status" aria-live="polite">Finding your essentials…</span>
+<button class="text-button" id="clear-filters" hidden>Clear filters ×</button>
+</div>
+      <div class="product-grid" id="product-grid" aria-busy="true">
+</div>
+    </div>
+</section>
+</main>
+<footer class="footer fly-footer" data-site-footer>
+</footer>
+<script src="/js/api.js"></script>
+<script src="/js/site-settings.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

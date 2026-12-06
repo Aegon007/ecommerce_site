@@ -11,10 +11,11 @@ const { saveInquiry, sendInquiryNotification, listInquiries, updateInquiryStatus
 const { getAdminSession, sessionCookie, signIn, changeAdminPassword } = require('./admin-auth');
 const { PRODUCT_BODY_LIMIT, IMAGE_PATH, PLACEHOLDER, prepareProductImage, saveProductImage, releaseProductImage } = require('./product-images');
 const { getSiteSettings, updateSiteSettings } = require('./site-settings');
+const { subscribe, subscriberList, subscriberCSV } = require('./newsletter');
 
 if (process.env.SEED_DEMO_DATA === 'true' || (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO_DATA !== 'false')) seedData();
 const PUBLIC_DIR = fs.realpathSync(path.resolve(__dirname, '..', 'public'));
-const PRODUCT_UPDATE_COLUMNS = ['name', 'category', 'description', 'image_url', 'gallery_json', 'price', 'compare_at_price', 'stock', 'is_featured'];
+const PRODUCT_UPDATE_COLUMNS = ['name', 'category', 'description', 'image_url', 'gallery_json', 'price', 'compare_at_price', 'stock', 'is_featured', 'is_new'];
 const ORDER_UPDATE_COLUMNS = ['status', 'tracking_number', 'carrier'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const securityHeaders = {
@@ -124,6 +125,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/store-config' && method === 'GET') return sendJson(res, 200, store);
     if (pathname === '/api/site-settings' && method === 'GET') return sendJson(res, 200, getSiteSettings());
+    if (pathname === '/api/newsletter' && method === 'POST') {
+      rateLimit(req, 'newsletter', 5);
+      return sendJson(res, 200, subscribe(await parseJsonBody(req)));
+    }
     if (pathname === '/api/inquiries' && method === 'POST') {
       rateLimit(req, 'inquiry', 10);
       const body = await parseJsonBody(req);
@@ -221,7 +226,19 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/admin/site-settings' && method === 'GET') return sendJson(res, 200, getSiteSettings());
       if (pathname === '/api/admin/site-settings' && method === 'PUT') {
         rateLimit(req, 'site-appearance', 20);
-        return sendJson(res, 200, await updateSiteSettings(await parseJsonBody(req, PRODUCT_BODY_LIMIT * 2)));
+        return sendJson(res, 200, await updateSiteSettings(await parseJsonBody(req, PRODUCT_BODY_LIMIT * 4)));
+      }
+      if (pathname === '/api/admin/subscribers' && method === 'GET') {
+        return sendJson(res, 200, { subscribers: subscriberList() });
+      }
+      if (pathname === '/api/admin/subscribers.csv' && method === 'GET') {
+        res.writeHead(200, { ...securityHeaders, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="freeflyice-subscribers.csv"', 'Cache-Control': 'no-store' });
+        return res.end('\uFEFF' + subscriberCSV());
+      }
+      const subscriberMatch = pathname.match(/^\/api\/admin\/subscribers\/(\d+)$/);
+      if (subscriberMatch && method === 'DELETE') {
+        run('DELETE FROM newsletter_subscribers WHERE id = ?', [Number(subscriberMatch[1])]);
+        return sendJson(res, 200, { success: true });
       }
       if (pathname === '/api/admin/inquiries' && method === 'GET') {
         return sendJson(res, 200, listInquiries(query.get('before')));
@@ -293,7 +310,7 @@ const server = http.createServer(async (req, res) => {
         const slug = (product.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product') + '-' + crypto.randomBytes(4).toString('hex');
         const result = productTransaction(() => {
           saveProductImage(product.image_url, image);
-          return run(`INSERT INTO products (name, slug, category, price, compare_at_price, stock, description, image_url, gallery_json, is_featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [product.name, slug, product.category, product.price, product.compare_at_price, product.stock, product.description, product.image_url, JSON.stringify([product.image_url]), product.is_featured || 0]);
+          return run(`INSERT INTO products (name, slug, category, price, compare_at_price, stock, description, image_url, gallery_json, is_featured, is_new) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [product.name, slug, product.category, product.price, product.compare_at_price, product.stock, product.description, product.image_url, JSON.stringify([product.image_url]), product.is_featured || 0, product.is_new || 0]);
         });
         return sendJson(res, 201, { success: true, id: Number(result.lastInsertRowid), slug });
       }

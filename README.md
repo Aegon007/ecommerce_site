@@ -377,13 +377,34 @@ git pull --ff-only && npm ci --omit=dev --ignore-scripts
 
 </details>
 
-## 修改 Logo 和首页 Banner
+## 在后台管理首页和底部信息
 
-以管理员身份打开 `/admin.html`，进入 **Appearance**。可以上传 Logo、替换首页首屏的 Banner 图片，并编辑 Banner 标题、说明、按钮文字、按钮链接和图片说明。按钮链接填写本站路径，例如 `/#catalog` 或 `/contact.html`。
+以管理员身份打开 `/admin.html`，进入 **Website settings**。在同一页可以管理下面的内容。
 
-选图后用滑块调整裁剪范围，再点 **Save appearance**，刷新网站即可看到效果。**Clear selection** 撤销本次选图，**Use default F logo / Use default banner photo** 恢复默认素材。**Reload saved settings** 会重新载入已保存的设置。
+- **Logo 和轮播图。** 保留原来的 Logo 和第一张 Banner，另有两张可选图片，最多三张。选图后调整裁剪范围，填写图片说明。首页支持前后切换和暂停，手机上也可以操作。
+- **Banner 文案。** 标题、说明、按钮文字及本站链接，例如 `/products.html` 或 `/contact.html`。
+- **Contact details。** 公开联系邮箱、电话、地址、WhatsApp 号码。WhatsApp 填国家区号和数字，可以以 `+` 开头。留空的联系方式在前台隐藏。
+- **Newsletter & footer / Payment names。** 订阅区域的标题、说明、页脚附注，以及 About 和 Social 下方的一排支付名称。支付名称每行填写一个，清空后隐藏该排。这些是展示文字。
+- **About Freeflyice links / Social links。** 点 Add 添加名称和链接，Move up 调整顺序，Remove 移除。社媒使用完整的 `https://...` 地址，留空链接时只展示平台名称。页脚菜单支持本站路径。默认提供参考图中的五个 About 菜单和五个社媒名称，已保存的自定义菜单继续使用原来的值。
+- **Our story / Refund/Return Policy / Frequently asked questions。** 编辑关于我们、退换政策和常见问题。内置页面分别是 `/info.html?page=about`、`/info.html?page=returns`、`/info.html?page=faq`，支持文本与换行。默认的 Track Your Order 菜单打开联系表单，供客户咨询订单。
 
-支持 JPG、PNG 和 WebP 原图，最多 10 MB。Logo 至少 128 × 128 像素，裁剪为 512 × 512 并保留透明背景。Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。两者都保存在当前 SQLite 数据库中，随数据库一起备份。
+完成后点击 **Save website settings**，刷新前台确认。**Clear selection** 撤销本次选图，默认素材或 Remove slide 的复选框会在保存时重置相应图片。**Reload saved settings** 重新载入已保存的配置。
+
+图片支持 JPG、PNG 和 WebP 原图，每张最多 10 MB。Logo 至少 128 × 128 像素，裁剪为 512 × 512 并保留透明背景。Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。
+
+**正式站后台填写的具体值和图片保存在服务器当前的 SQLite 数据库中，随数据库备份。** 邮箱、社媒账号和链接可以直接在后台设置，推送 GitHub 时只提交程序代码。本机测试数据库和服务器数据库各自保存配置。访客可以看到你发布的联系方式和链接，SMTP 等密钥继续放在服务器 `.env` 中。
+
+### 首页热销、新品和产品列表
+
+首页按三张轮播图、**Hot Sale**、**New Arrival**、订阅与分栏页脚排列。产品菜单打开 `/products.html`，可按分类、关键词和集合筛选。当前继续采用产品展示和询盘方式，右上角提供搜索和联系入口。
+
+在 **Product catalog** 新增或编辑商品时，勾选 **Show in Hot Sale**、**Show in New Arrival**，保存后对应商品会进入首页集合并显示标签。每个首页集合显示最多三件，其余可点 View all 查看。尚未标记商品时，热销区展示当前商品，新品区按最新添加顺序展示。下架商品继续从前台隐藏。
+
+### 邮件订阅名单
+
+访客在页脚填写邮箱，主动勾选接收产品消息后提交。邮箱和同意时间保存在当前数据库中，重复提交同一邮箱会合并。管理员在 **Subscribers** 查看名单，点 **Export CSV** 导出，或点 Remove 移除订阅。
+
+当前订阅功能用于收集和管理名单。后续发送营销邮件时，在发信平台导入已同意订阅的名单，并在该平台管理群发和退订。网站现有的询盘邮件通知仍按下方 Resend 指南配置。
 
 ## 更换商品图片
 

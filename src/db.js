@@ -182,6 +182,12 @@ function initSchema() {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      consent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS admin_users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL UNIQUE,
@@ -218,6 +224,8 @@ function initSchema() {
     if (!columns.has(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} TEXT`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_checkout_key ON orders(checkout_key)');
+  const productColumns = new Set(db.prepare('PRAGMA table_info(products)').all().map(column => column.name));
+  if (!productColumns.has('is_new')) db.exec('ALTER TABLE products ADD COLUMN is_new INTEGER NOT NULL DEFAULT 0');
   db.exec("DELETE FROM admin_sessions WHERE token NOT LIKE 'sha256:%'");
 
   // ADMIN_PASSWORD only initializes a new database; it never resets a changed password.
