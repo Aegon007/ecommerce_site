@@ -44,7 +44,6 @@ protected_files=$(git ls-tree --name-only "$target" -- .env data node_modules)
 [[ -z $protected_files ]] ||
     fail 'The incoming commit tracks server configuration, data or installed dependencies.'
 
-sudo -v
 service_user=$(systemctl show "$service" -p User --value)
 service_group=$(systemctl show "$service" -p Group --value)
 [[ -n $service_user && $(id -u "$service_user") -ne 0 ]] || fail 'The service must run as a dedicated non-root user.'

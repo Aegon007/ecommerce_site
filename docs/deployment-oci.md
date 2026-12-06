@@ -13,10 +13,9 @@
 ssh -i "C:\Users\你的用户名\Downloads\server-key.pem" ubuntu@203.0.113.10
 ```
 
-在 Ubuntu 终端检查管理员权限和软件。若 `sudo -v` 提示密码，它需要当前 Linux 账号的密码。SSH 私钥口令和网站管理员密码另有用途。如果账号没有可用密码或没有 sudo 权限，请通过能管理该实例的账号修正权限后再部署。
+在 Ubuntu 终端检查软件和服务配置。部署时以平时的 SSH 账号运行，创建服务账号、修改系统文件和管理服务时，脚本会直接执行相应的 `sudo` 命令。你这台 OCI 实例使用命令免密码授权，沿用现有权限即可。`sudo -v` 的身份验证策略可以与具体命令的免密码授权不同，因此部署流程直接使用所需命令。若某条实际命令权限不足，按该条命令的错误排查。 [Ubuntu sudoers 说明](https://manpages.ubuntu.com/manpages/focal/man5/sudoers.5.html)
 
 ```bash
-sudo -v
 node --version
 npm --version
 git --version
