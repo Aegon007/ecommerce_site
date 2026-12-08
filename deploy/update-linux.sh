@@ -36,6 +36,7 @@ worktree_status=$(git status --porcelain --untracked-files=normal)
 [[ -f src/backup-db.js && -d node_modules && ! -L node_modules ]] || fail 'The current checkout needs its backup script and installed dependencies.'
 
 previous=$(git rev-parse HEAD)
+printf 'Fetching origin/main (current code: %s)...\n' "$previous"
 git fetch --no-tags origin main ||
     fail 'Cannot read origin/main. Check origin and configure the GitHub deploy key described in README before retrying.'
 target=$(git rev-parse 'FETCH_HEAD^{commit}')
@@ -95,7 +96,7 @@ for database in "$db_path" "${config[3]}"; do
 done
 
 check_health() {
-    curl --noproxy '*' --fail --silent --max-time 4 -H 'Cache-Control: no-cache' "$1" |
+    curl --noproxy '*' --fail --silent --show-error --max-time 4 -H 'Cache-Control: no-cache' "$1" |
         "$node_bin" -e '
 try {
     const result = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
@@ -119,6 +120,21 @@ public_health() {
     check_health "$public_origin/api/health?update_check=$(date +%s%N)"
 }
 
+# Read the response body: a HEAD request can succeed even when a static file is unreadable.
+check_pages() {
+    local origin=$1 route
+    for route in / /css/styles.css /css/storefront.css /js/site-settings.js; do
+        if ! curl --noproxy '*' --fail --silent --show-error --max-time 8 \
+            --output /dev/null "$origin$route"; then
+            printf 'Page or asset check failed: %s%s\n' "$origin" "$route" >&2
+            return 1
+        fi
+    done
+}
+
+local_pages() { check_pages "http://127.0.0.1:$port"; }
+public_pages() { check_pages "$public_origin"; }
+
 wait_for_health() {
     local attempt
     for ((attempt = 1; attempt <= 12; attempt++)); do
@@ -131,7 +147,9 @@ wait_for_health() {
 local_health || fail "The current service failed its local check. Verify port $port and DB_PATH ($db_path)."
 public_health || fail "The existing public HTTPS check failed: $public_origin/api/health"
 if [[ $target == "$previous" ]]; then
-    printf 'Already up to date (%s). Local and public checks passed.\n' "$previous"
+    local_pages && public_pages || fail 'Code is already current, but a page or asset is unavailable. Check file permissions and proxy logs.'
+    printf 'Already up to date (%s). Local and public page checks passed.\n' "$previous"
+    printf 'No restart was performed. If you ran git pull manually, follow the README manual-update steps to install dependencies and restart.\n'
     exit 0
 fi
 
@@ -157,16 +175,16 @@ rollback() {
     set +e
     printf 'Update failed while %s. Restoring code at %s.\n' "$phase" "$previous" >&2
     if sudo systemctl stop "$service" &&
-        git checkout --no-overwrite-ignore -B main "$previous" &&
+        (umask 022; git checkout --no-overwrite-ignore -B main "$previous") &&
         restore_dependencies &&
         sudo systemctl reset-failed "$service" &&
         sudo systemctl start "$service" &&
-        wait_for_health local_health; then
-        printf 'Previous code restored. Local health check passed.\n' >&2
-        if wait_for_health public_health; then
-            printf 'Public HTTPS check passed after rollback.\n' >&2
+        wait_for_health local_health && wait_for_health local_pages; then
+        printf 'Previous code restored. Local health and page checks passed.\n' >&2
+        if wait_for_health public_health && wait_for_health public_pages; then
+            printf 'Public HTTPS and page checks passed after rollback.\n' >&2
         else
-            printf 'Public HTTPS still fails at %s/api/health.\n' "$public_origin" >&2
+            printf 'Public HTTPS or page checks still fail at %s. Check Caddy/Cloudflare as well as the service logs.\n' "$public_origin" >&2
         fi
         if [[ -n $dependency_backup ]]; then rm -rf -- "$dependency_backup"; fi
     else
@@ -198,22 +216,29 @@ trap 'exit 129' HUP
 
 sudo systemctl stop "$service"
 phase='applying the fast-forward update'
-git merge --ff-only --no-overwrite-ignore "$target"
+# Git and npm create code for a different service account to read. Keep the
+# restrictive default umask for backups, but use normal code permissions here
+# and when checking out the previous commit during rollback.
+(umask 022; git merge --ff-only --no-overwrite-ignore "$target")
 if [[ -n $dependency_changes ]]; then
     phase='installing dependencies'
     dependency_backup=$(mktemp -d "$git_dir/freeflyice-dependencies.XXXXXXXX")
     mv -T -- node_modules "$dependency_backup/previous"
-    PATH="$(dirname -- "$node_bin"):$PATH" npm ci --omit=dev --ignore-scripts
+    (umask 022; PATH="$(dirname -- "$node_bin"):$PATH" npm ci --omit=dev --ignore-scripts)
 fi
 phase='starting the new service'
 sudo systemctl start "$service"
 phase='checking the local application'
 wait_for_health local_health || fail "Check http://127.0.0.1:$port/api/health"
+phase='checking local pages and assets'
+wait_for_health local_pages || fail "Local page check failed. Inspect code permissions and the $service logs."
 phase='checking public HTTPS'
 wait_for_health public_health || fail "Check $public_origin/api/health"
+phase='checking public pages and assets'
+wait_for_health public_pages || fail "Public page check failed at $public_origin. Inspect Caddy and Cloudflare."
 
 trap - EXIT INT TERM HUP
 if [[ -n $dependency_backup ]]; then
     rm -rf -- "$dependency_backup" || printf 'Could not clean up temporary dependencies: %s\n' "$dependency_backup" >&2
 fi
-printf 'Updated to %s. Local and public HTTPS checks passed.\n' "$target"
+printf 'Updated to %s. Local and public HTTPS checks passed, including the homepage, CSS and JavaScript.\n' "$target"
