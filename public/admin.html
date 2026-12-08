@@ -275,6 +275,7 @@
           </section>
           <section class="settings-section">
             <h3>Newsletter & footer</h3>
+            <p class="contact-note">Leave the subscription title or description empty to use the default text.</p>
             <div class="form-group">
               <label>Subscription title<input name="newsletter_title" class="form-control" maxlength="120"/>
             </label>
@@ -292,6 +293,7 @@
       <h3>Payment</h3>
       <label class="form-label" for="footer-payment-methods">Names shown in the Payment column, one per line</label>
       <textarea id="footer-payment-methods" name="payment_methods" class="form-control" rows="3" maxlength="327"></textarea>
+      <p class="contact-note">Until you save your own names, PayPal, Alipay and Lianlian are displayed by default. Leaving this list empty restores these defaults. QR codes are shown only after you upload them.</p>
       <p class="contact-note">Upload a separate QR code for each payment name. Visitors can view it by clicking that payment image. Images are saved in this server's database.</p>
       <div class="appearance-images">
         <div class="appearance-image-card"><div data-paypal-qr-image></div><label class="appearance-reset"><input type="checkbox" name="reset_paypal_qr"/> Remove PayPal QR code</label></div>
@@ -301,13 +303,14 @@
     </section>
     <section class="settings-section">
       <h3>About Freeflyice links</h3>
+      <p class="contact-note">Default links are shown until you save your own list. Removing all entries restores the default links.</p>
       <div data-settings-list="footer_links">
       </div>
       <button type="button" class="btn btn-secondary btn-sm" data-add-setting="footer_links">Add footer link</button>
     </section>
     <section class="settings-section">
       <h3>Social links</h3>
-      <p class="contact-note">Add your profile URL to make a name clickable. A blank URL displays the name as text.</p>
+      <p class="contact-note">Add your profile URL to make a name clickable. A blank URL displays the name as text. An empty list restores the five default platform names.</p>
       <div data-settings-list="social_links">
       </div>
       <button type="button" class="btn btn-secondary btn-sm" data-add-setting="social_links">Add social link</button>

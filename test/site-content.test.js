@@ -34,7 +34,11 @@ test('website content upgrades retain existing data, validate links, and keep su
   const login = await request('/api/admin/login', 'POST', { password: process.env.ADMIN_PASSWORD });
   cookie = login.response.headers.get('set-cookie').split(';')[0];
   const password = queryOne('SELECT password_hash FROM admin_users').password_hash;
-  run('INSERT INTO site_settings (id, settings_json, revision) VALUES (1, ?, 7)', [JSON.stringify({ title: 'Existing banner title' })]);
+  const fresh = (await request('/api/site-settings')).data;
+  assert.deepEqual(fresh.payment_methods, ['PayPal', 'Alipay', 'Lianlian']);
+  assert.equal(queryOne('SELECT COUNT(*) AS n FROM site_settings').n, 0, 'reading placeholders does not create saved settings');
+  const legacySettings = JSON.stringify({ title: 'Existing banner title', payment_methods: [], footer_links: [], social_links: [], newsletter_title: '', newsletter_description: '   ' });
+  run('INSERT INTO site_settings (id, settings_json, revision) VALUES (1, ?, 7)', [legacySettings]);
   const initial = (await request('/api/site-settings')).data;
   assert.equal(initial.title, 'Existing banner title');
   assert.equal(initial.contact_email, '');
@@ -42,6 +46,12 @@ test('website content upgrades retain existing data, validate links, and keep su
   assert.equal(initial.footer_links.length, 5);
   assert.equal(initial.social_links.length, 5);
   assert.deepEqual(initial.payment_methods, ['PayPal', 'Alipay', 'Lianlian']);
+  assert.equal(initial.newsletter_title, fresh.newsletter_title);
+  assert.equal(initial.newsletter_description, fresh.newsletter_description);
+  assert(initial.social_links.every(item => item.url === ''), 'placeholder social names have no invented destination');
+  assert.equal(initial.paypal_qr_url, null);
+  assert.deepEqual((await request('/api/admin/site-settings', 'GET', undefined, true)).data, initial);
+  assert.deepEqual({ ...queryOne('SELECT settings_json, revision FROM site_settings') }, { settings_json: legacySettings, revision: 7 }, 'legacy empty settings are resolved without rewriting the database');
   assert(initial.faqs.length > 0);
   assert.equal((await request('/api/admin/site-settings', 'PUT', { revision: 7, contact_email: 'owner@example.com' })).response.status, 401);
   const banner2 = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: '#b4d5c0' } }).jpeg().toBuffer();
@@ -49,7 +59,8 @@ test('website content upgrades retain existing data, validate links, and keep su
   const settings = {
     revision: 7, contact_email: 'owner@example.com', whatsapp_number: '+12025550123',
     social_links: [{ label: 'Our community', url: 'https://social.example/community' }, { label: 'Facebook', url: '   ' }],
-    payment_methods: ['PayPal', 'Alipay', 'Lianlian'],
+    payment_methods: ['PayPal', 'Bank transfer'],
+    newsletter_title: 'Our latest news', newsletter_description: 'Updates from our team.',
     returns_text: 'Contact our team about refunds and returns.',
     footer_links: [{ label: 'Wholesale', url: '/contact.html' }],
     faqs: [{ question: '<script>Question</script>', answer: 'A plain text answer' }],
@@ -59,6 +70,10 @@ test('website content upgrades retain existing data, validate links, and keep su
   assert.equal(saved.response.status, 200);
   assert.equal(saved.data.revision, 8);
   assert.equal(saved.data.social_links[1].url, '');
+  assert.deepEqual(saved.data.payment_methods, ['PayPal', 'Bank transfer']);
+  const persisted = JSON.parse(queryOne('SELECT settings_json FROM site_settings').settings_json);
+  assert.deepEqual(persisted.payment_methods, settings.payment_methods);
+  assert.equal(persisted.newsletter_title, settings.newsletter_title);
   initSchema();
   assert.deepEqual((await request('/api/site-settings')).data, saved.data);
   assert.equal(queryOne('SELECT password_hash FROM admin_users').password_hash, password);
@@ -95,6 +110,15 @@ test('website content upgrades retain existing data, validate links, and keep su
   assert.equal(qrCleared.data.alipay_qr_url, null);
   assert.equal((await fetch(origin + qrSaved.data.paypal_qr_url)).status, 404);
   assert.equal((await request('/api/site-settings')).data.contact_email, 'owner@example.com');
+  const resetFooter = await request('/api/admin/site-settings', 'PUT', {
+    revision: 13, payment_methods: [], social_links: [], footer_links: [], newsletter_title: '', newsletter_description: ''
+  }, true);
+  assert.equal(resetFooter.response.status, 200);
+  for (const field of ['payment_methods', 'social_links', 'footer_links', 'newsletter_title', 'newsletter_description']) {
+    assert.deepEqual(resetFooter.data[field], fresh[field], 'clearing ' + field + ' restores its placeholder');
+  }
+  assert.equal(resetFooter.data.contact_email, 'owner@example.com');
+  assert.equal(resetFooter.data.banner3_url, saved.data.banner3_url);
   const added = await request('/api/admin/products', 'POST', {
     name: 'New catalog item', category: 'Collection', price: 1, image_url: '/images/product-placeholder.svg', is_new: true
   }, true);

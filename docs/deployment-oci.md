@@ -211,6 +211,8 @@ curl.exe -I https://www.example.com/
 
 自定义 Cloudflare 规则时，让 `/.well-known/acme-challenge/*` 正常到达 Caddy，以便续期证书。网站后台 `/admin.html` 和 `/api/*` 应避开自定义缓存规则。
 
+在 **Caching → Configuration → Browser Cache TTL** 选择 **Respect Existing Headers**，让本站 HTML、CSS、JS 的 `no-cache` 设置生效。如果更新后样式仍旧，按 [README 的缓存排查步骤](../README.md#更新后仍显示旧版或出现-403) 对比文件并清理缓存。[Cloudflare 官方说明](https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/set-browser-ttl/)
+
 ### 常见上线问题
 
 - **Pending Nameserver Update** 时，核对第 3 步保存的两个域名服务器。

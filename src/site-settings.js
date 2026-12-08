@@ -57,7 +57,16 @@ function validateLink(value, localOnly = false) {
 
 function getSiteSettings() {
   const row = queryOne('SELECT settings_json, revision FROM site_settings WHERE id = 1');
-  return { ...defaults, ...(row ? JSON.parse(row.settings_json) : {}), revision: row?.revision || 0 };
+  const settings = { ...defaults, ...(row ? JSON.parse(row.settings_json) : {}), revision: row?.revision || 0 };
+  // Older databases may explicitly store empty lists. Resolve placeholders on
+  // read so an upgrade does not rewrite the owner's settings or revision.
+  for (const field of ['footer_links', 'social_links', 'payment_methods']) {
+    if (!Array.isArray(settings[field]) || !settings[field].length) settings[field] = defaults[field];
+  }
+  for (const field of ['newsletter_title', 'newsletter_description']) {
+    if (typeof settings[field] !== 'string' || !settings[field].trim()) settings[field] = defaults[field];
+  }
+  return settings;
 }
 
 async function updateSiteSettings(body) {

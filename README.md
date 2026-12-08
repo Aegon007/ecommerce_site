@@ -244,6 +244,51 @@ cd ~/ecommerce_site &&
 
 接口返回 `"status":"healthy"` 后，在浏览器按 **Ctrl+F5** 刷新网站，用原密码检查后台和商品图片。服务器的 `.env` 和数据库继续沿用。若依赖安装报错，修复报错后重新执行上面的命令。若启动报错，用 `sudo journalctl -u apex-goods -n 100 --no-pager` 查看日志。端口使用线上 `PORT` 的实际值，默认是 `3000`。
 
+### 更新后仍显示旧版，或出现 403
+
+**先确认版本和服务目录。** 在服务器的原项目目录执行：
+
+```bash
+pwd
+git log -1 --oneline
+git status --short
+systemctl show apex-goods -p WorkingDirectory -p User -p MainPID
+curl -sS -o /dev/null -w 'local HTTP %{http_code}\n' http://127.0.0.1:3000/
+curl -sS -o /dev/null -w 'public HTTP %{http_code}\n' https://www.freeflyice.com/
+```
+
+`git log` 的提交号应与 GitHub 上本次推送的提交一致，`WorkingDirectory` 应与当前项目一致。端口和域名按实际配置替换。如果刚手动 `git pull`，仍需按上一节安装依赖并重启；更新脚本提示 `Already up to date` 时不会重启服务。
+
+**提交正确、网页返回 200，但样式还是旧版：检查缓存。**
+
+```bash
+sha256sum public/css/storefront.css
+curl -fsS http://127.0.0.1:3000/css/storefront.css | sha256sum
+curl -fsS https://www.freeflyice.com/css/storefront.css | sha256sum
+curl -sSI http://127.0.0.1:3000/css/storefront.css
+curl -sSI https://www.freeflyice.com/css/storefront.css
+```
+
+三行 SHA256 相同，表示这次检查时磁盘、本机和公网返回了同一份 CSS；浏览器还可能留着之前的版本。先按 **Ctrl+F5**，或用无痕窗口检查。`Cache-Control: max-age=14400` 表示浏览器可以直接沿用缓存 4 小时。本站的 HTML、CSS、JS 已设置 `Cache-Control: no-cache`，要求再次使用前向服务器确认；如果本机显示 `no-cache`、公网却显示 `max-age=14400`，需要检查 Cloudflare 的缓存设置。
+
+在 Cloudflare 按以下顺序设置：
+
+1. 进入 **freeflyice.com → Caching → Configuration**。
+2. 将 **Browser Cache TTL** 设为 **Respect Existing Headers（遵循现有响应头）**。若自己添加过 Cache Rules，也检查是否有规则覆盖 Browser TTL，改为遵循源站响应头。[Cloudflare 官方说明](https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/set-browser-ttl/)
+3. 在同一页的 **Purge Cache → Custom Purge → URL** 清理本次变更的文件。例如样式更新时填写 `https://www.freeflyice.com/css/styles.css` 和 `https://www.freeflyice.com/css/storefront.css`；页脚功能也更新时加入 `https://www.freeflyice.com/js/site-settings.js`。[按 URL 清理缓存](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/)
+4. 回到 Windows 浏览器按 **Ctrl+F5**。Cloudflare 清理的是 CDN 缓存，不会删除访客浏览器里已经保存的文件。
+
+**如果是 403 或更新失败，保留脚本最后的输出，再看服务日志：**
+
+```bash
+sudo journalctl -u apex-goods -n 80 --no-pager
+sudo journalctl -u caddy -n 50 --no-pager
+```
+
+本机正常、公网 403 时，继续检查 Caddy 日志和 Cloudflare 的安全事件；本机也异常时，先排查网站服务。旧更新脚本曾将 `umask 077` 同时用于 Git 和 npm，新写入的代码可能无法被 `apex-goods` 账号读取。修正版只对代码拉取、依赖安装和代码回退使用 `umask 022`，备份仍使用受限权限，并增加首页、CSS、JS 的实际下载检查。仅凭 403 状态码不能确定是这个权限问题。
+
+本次修复需要先在 Windows 提交并推送，然后用下文第 3 步的“下载临时更新脚本，再运行它”加载修正版；直接运行服务器上的旧脚本，不会先把自己升级为修正版。更新失败时也不要反复 `git pull`，先根据输出判断是否已经回退及失败的位置。
+
 ### 1. 在 Windows 推送代码，在 Ubuntu 进入原项目
 
 在 GitHub Desktop 提交修改并点 **Push origin**，确认 GitHub 仓库的 `main` 分支能看到 `deploy/update-linux.sh`。然后 SSH 登录 Ubuntu。你当前的目录是 `~/ecommerce_site`，执行下面两条。
@@ -315,7 +360,7 @@ GitHub 读取测试成功后，在同一个项目目录执行下面这一整段�
 
 脚本会核对项目目录、`main` 分支和当前网站状态。它用当前进程实际打开的数据库进行 SQLite 在线备份，同时保存 `.env` 和旧提交号。备份目录在 `/var/lib/apex-goods/backups/`，每次路径会显示在终端。商品、上传的图片、询盘和管理员密码继续使用原数据库。
 
-备份完成后，脚本短暂停止服务，只以快进方式更新代码。依赖文件有变化时重装依赖，然后启动服务，从服务器检查本机 `/api/health` 和 `APP_ORIGIN` 下的公网 HTTPS 健康接口。看到 `Local and public HTTPS checks passed` 后，可从 Windows 打开正式站，确认商品、图片和原管理员密码。 [Freeflyice 正式站](https://www.freeflyice.com/)
+备份完成后，脚本短暂停止服务，只以快进方式更新代码。依赖文件有变化时重装依赖，然后启动服务，从服务器检查本机 `/api/health` 和 `APP_ORIGIN` 下的公网 HTTPS 健康接口，并实际下载首页、CSS 和页脚 JavaScript，检查它们能否访问。看到 `Local and public HTTPS checks passed` 后，可从 Windows 打开正式站，确认商品、图片和原管理员密码。访问检查不等于已清除浏览器缓存；样式仍旧时按上面的缓存步骤处理。 [Freeflyice 正式站](https://www.freeflyice.com/)
 
 **失败时**，脚本会尝试恢复旧代码、旧依赖并启动旧版，终端会显示恢复结果和日志命令。回退发生在服务器上，修复有问题的提交并推送到 GitHub 后再运行更新。线上 SQLite 和 `.env` 保留原位，不自动还原备份，以保留更新期间已收到的询盘。未来如果有不兼容的数据库结构改动，需要先在数据库副本上验证旧版能否运行，再上线该版本。
 
@@ -390,11 +435,13 @@ git pull --ff-only && npm ci --omit=dev --ignore-scripts
 - **Logo 和轮播图。** 保留原来的 Logo 和第一张 Banner，另有两张可选图片，最多三张。选图后调整裁剪范围，填写图片说明。首页支持前后切换和暂停，手机上也可以操作。
 - **Banner 文案。** 标题、说明、按钮文字及本站链接，例如 `/products.html` 或 `/contact.html`。
 - **Contact details。** 公开联系邮箱、电话、地址、WhatsApp 号码。WhatsApp 填国家区号和数字，可以以 `+` 开头。留空的联系方式在前台隐藏。
-- **Newsletter & footer / Payment。** 编辑订阅区域的标题、说明、页脚附注。Payment 是 Social 左侧的独立一列；支付名称每行一个，清空后隐藏该列。PayPal、Alipay、Lianlian 各有二维码上传框。选择图片并调整正方形裁剪，点 **Save website settings** 后，访客点击对应名称或图标会在弹窗中看到二维码。勾选 **Remove … QR code** 并保存即可删除，未上传时弹窗会提示访客联系你。其他自定义支付名称仍会显示，但没有对应上传框。
+- **Newsletter & footer / Payment。** 编辑订阅区域的标题、说明、页脚附注。订阅标题和说明留空时使用默认文案。Payment 是 Social 左侧的独立一列；支付名称每行一个，未设置或清空时默认显示 PayPal、Alipay、Lianlian。三种支付方式各有二维码上传框。选择图片并调整正方形裁剪，点 **Save website settings** 后，访客点击对应名称或图标会在弹窗中看到二维码。勾选 **Remove … QR code** 并保存即可删除，未上传时弹窗会提示访客联系你。其他自定义支付名称仍会显示，但没有对应上传框。
 - **About Freeflyice links / Social links。** 点 Add 添加名称和链接，Move up 调整顺序，Remove 移除。社媒使用完整的 `https://...` 地址，留空链接时只展示平台名称。页脚菜单支持本站路径。默认提供参考图中的五个 About 菜单和五个社媒名称，已保存的自定义菜单继续使用原来的值。
 - **Our story / Refund/Return Policy / Frequently asked questions。** 编辑关于我们、退换政策和常见问题。内置页面分别是 `/info.html?page=about`、`/info.html?page=returns`、`/info.html?page=faq`，支持文本与换行。默认的 Track Your Order 菜单打开联系表单，供客户咨询订单。
 
 完成后点击 **Save website settings**，刷新前台确认。**Clear selection** 撤销本次选图，默认素材或 Remove slide 的复选框会在保存时重置相应图片。**Reload saved settings** 重新载入已保存的配置。
+
+**默认占位与实际配置：** 未配置的 About、Payment、Social 列先显示默认名称；旧数据库里已经保存的空列表也适用。Social 的默认名称没有外部链接，Payment 没有默认收款二维码。后台修改并点击保存后，自定义内容存入当前服务器数据库，刷新或更新代码后仍会保留；清空整列列表并保存会恢复默认占位。联系方式留空时继续隐藏，不生成示例邮箱或电话号码。读取默认占位本身不会修改数据库。
 
 图片支持 JPG、PNG 和 WebP 原图，每张最多 10 MB。Logo 和付款二维码至少 128 × 128 像素，裁剪为 512 × 512 并无损保存；Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。二维码会公开显示给访客，保存后请用手机实际扫描核对收款账户。
 
