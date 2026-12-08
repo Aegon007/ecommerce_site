@@ -32,6 +32,9 @@ const defaults = {
   ],
   social_links: ['Facebook', 'YouTube', 'Instagram', 'TikTok', 'LinkedIn'].map(label => ({ label, url: '' })),
   payment_methods: ['PayPal', 'Alipay', 'Lianlian'],
+  paypal_qr_url: null,
+  alipay_qr_url: null,
+  lianlian_qr_url: null,
   faqs: [
     { question: 'How do I ask about a product?', answer: 'Open a product and send an inquiry, or use our contact form. Include the product name and your question.' },
     { question: 'Can I ask about bulk orders?', answer: 'Yes. Send us an inquiry with the products, quantities and destination you have in mind.' },
@@ -96,7 +99,12 @@ async function updateSiteSettings(body) {
   }
 
   const images = [];
-  for (const [kind, options] of [['logo', { width: 512, height: 512, format: 'png' }], ...['banner', 'banner2', 'banner3'].map(kind => [kind, { width: 1600, height: 1000 }])]) {
+  const imageOptions = [
+    ['logo', { width: 512, height: 512, format: 'png' }],
+    ...['banner', 'banner2', 'banner3'].map(kind => [kind, { width: 1600, height: 1000 }]),
+    ...['paypal_qr', 'alipay_qr', 'lianlian_qr'].map(kind => [kind, { width: 512, height: 512, format: 'png' }])
+  ];
+  for (const [kind, options] of imageOptions) {
     const value = body[`${kind}_image`];
     if (value === undefined) continue;
     const image = value === null ? null : await prepareProductImage(value, options);
@@ -115,7 +123,7 @@ async function updateSiteSettings(body) {
     run(`INSERT INTO site_settings (id, settings_json, revision) VALUES (1, ?, ?)
       ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, revision = excluded.revision`,
     [JSON.stringify(settings), current.revision + 1]);
-    for (const kind of ['logo', 'banner', 'banner2', 'banner3']) {
+    for (const [kind] of imageOptions) {
       if (current[`${kind}_url`] && current[`${kind}_url`] !== settings[`${kind}_url`]) releaseProductImage(current[`${kind}_url`]);
     }
     db.exec('COMMIT');

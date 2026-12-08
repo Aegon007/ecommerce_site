@@ -210,7 +210,7 @@ async function loadOrders() {
       const statusColors = {
         pending: 'background: var(--warning-light); color: var(--warning); border-color: rgba(217, 119, 6, 0.4);',
         processing: 'background: var(--primary-light); color: var(--primary); border-color: rgba(217, 83, 40, 0.4);',
-        shipped: 'background: #eff6ff; color: #2563eb; border-color: #bfdbfe;',
+        shipped: 'background: var(--bg-primary); color: #2563eb; border-color: #bfdbfe;',
         delivered: 'background: var(--accent-light); color: var(--accent); border-color: rgba(46, 133, 85, 0.4);',
         cancelled: 'background: var(--danger-light); color: var(--danger); border-color: #fecaca;'
       };
@@ -221,7 +221,7 @@ async function loadOrders() {
 
       return `
         <tr>
-          <td><strong style="color: var(--text-main); font-weight: 800;">${escapeHTML(o.order_number)}</strong></td>
+          <td><strong style="color: var(--text-main); font-weight: 600;">${escapeHTML(o.order_number)}</strong></td>
           <td>
             <div style="color: var(--text-main); font-weight: 600;">${escapeHTML(o.customer_name)}</div>
             <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(o.customer_email)}</div>
@@ -337,7 +337,7 @@ function renderCatalogTable() {
     const isOnShelf = p.is_active === 1;
 
     return `
-      <tr style="${!isOnShelf ? 'opacity: 0.65; background: rgba(0,0,0,0.015);' : ''}">
+      <tr style="${!isOnShelf ? 'opacity: 0.65; background: var(--bg-primary);' : ''}">
         <td>
           <img src="${safeImageURL(p.image_url)}" style="width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; border: 1px solid var(--border-color);" alt="${escapeHTML(p.name)}" />
         </td>

@@ -80,6 +80,21 @@ test('website content upgrades retain existing data, validate links, and keep su
   assert.equal((await request('/api/admin/site-settings', 'PUT', { revision: 9, banner2_image: null }, true)).response.status, 200);
   assert.equal((await fetch(origin + saved.data.banner2_url)).status, 404);
   assert.equal((await fetch(origin + saved.data.banner3_url)).status, 200);
+  const qrPng = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  const qrSaved = await request('/api/admin/site-settings', 'PUT', {
+    revision: 10, paypal_qr_image: qrPng.toString('base64'), alipay_qr_image: qrPng.toString('base64')
+  }, true);
+  assert.equal(qrSaved.response.status, 200);
+  assert.match(qrSaved.data.paypal_qr_url, /^\/product-images\/[a-f0-9]{64}\.webp$/);
+  assert.equal(qrSaved.data.alipay_qr_url, qrSaved.data.paypal_qr_url);
+  assert.equal((await fetch(origin + qrSaved.data.paypal_qr_url)).status, 200);
+  const qrRemoved = await request('/api/admin/site-settings', 'PUT', { revision: 11, paypal_qr_image: null }, true);
+  assert.equal(qrRemoved.data.paypal_qr_url, null);
+  assert.equal((await fetch(origin + qrSaved.data.paypal_qr_url)).status, 200, 'shared QR image still referenced');
+  const qrCleared = await request('/api/admin/site-settings', 'PUT', { revision: 12, alipay_qr_image: null }, true);
+  assert.equal(qrCleared.data.alipay_qr_url, null);
+  assert.equal((await fetch(origin + qrSaved.data.paypal_qr_url)).status, 404);
+  assert.equal((await request('/api/site-settings')).data.contact_email, 'owner@example.com');
   const added = await request('/api/admin/products', 'POST', {
     name: 'New catalog item', category: 'Collection', price: 1, image_url: '/images/product-placeholder.svg', is_new: true
   }, true);

@@ -36,7 +36,7 @@
 
   <main class="container" style="flex: 1;">
     <div style="margin: 2.5rem 0 1rem;">
-      <h1 style="font-size: 2.1rem; font-weight: 900; color: var(--text-main);">Review Your Cart</h1>
+      <h1 style="font-size: 2.1rem; font-weight: 600; color: var(--text-main);">Review Your Cart</h1>
       <p style="color: var(--text-muted); font-size: 0.95rem;">Verify your items, apply promo codes, and proceed to checkout.</p>
     </div>
 
@@ -62,7 +62,7 @@
       <!-- Right: Summary & Checkout -->
       <div>
         <div class="card" style="position: sticky; top: 6rem;">
-          <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main); margin-bottom: 1.25rem;">Order Summary</h2>
+          <h2 style="font-size: 1.35rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.25rem;">Order Summary</h2>
 
           <!-- Promo Code Input -->
           <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
@@ -115,7 +115,7 @@
     <!-- Empty State -->
     <div id="cart-empty-state" class="card" style="display: none; text-align: center; padding: 5rem 2rem; margin: 3rem 0;">
       <div style="font-size: 3.5rem; margin-bottom: 1rem;">🛍️</div>
-      <h2 style="color: var(--text-main); font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem;">Your Cart is Empty</h2>
+      <h2 style="color: var(--text-main); font-size: 1.6rem; font-weight: 600; margin-bottom: 0.5rem;">Your Cart is Empty</h2>
       <p style="color: var(--text-muted); margin-bottom: 1.5rem;">You haven't added any products to your cart yet.</p>
       <a href="/" class="btn btn-primary">Discover Products</a>
     </div>
@@ -125,13 +125,13 @@
   <div class="modal-overlay" id="checkout-modal" role="dialog" aria-modal="true" aria-label="Checkout" aria-hidden="true">
     <div class="modal-dialog">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-        <h2 style="color: var(--text-main); font-size: 1.4rem; font-weight: 900;">Checkout</h2>
+        <h2 style="color: var(--text-main); font-size: 1.4rem; font-weight: 600;">Checkout</h2>
         <button type="button" id="btn-close-checkout" aria-label="Close checkout" style="color: var(--text-muted); font-size: 1.5rem; font-weight: 700;">×</button>
       </div>
 
       <form id="checkout-form" method="post" action="/api/orders">
         <!-- Step 1: Customer Info -->
-        <h3 style="font-size: 0.95rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 0.75rem; letter-spacing: 0.5px;">
+        <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--primary); text-transform: uppercase; margin-bottom: 0.75rem; letter-spacing: 0.5px;">
           1. Customer Contact
         </h3>
         <div class="form-grid-2">
@@ -146,7 +146,7 @@
         </div>
 
         <!-- Step 2: Shipping Info -->
-        <h3 style="font-size: 0.95rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin: 1.25rem 0 0.75rem; letter-spacing: 0.5px;">
+        <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--primary); text-transform: uppercase; margin: 1.25rem 0 0.75rem; letter-spacing: 0.5px;">
           2. Shipping Address
         </h3>
         <div class="form-group">
@@ -185,7 +185,7 @@
         <div style="border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Amount Due</div>
-            <div id="modal-checkout-total" style="font-size: 1.4rem; font-weight: 900; color: var(--text-main);">$0.00</div>
+            <div id="modal-checkout-total" style="font-size: 1.4rem; font-weight: 600; color: var(--text-main);">$0.00</div>
           </div>
           <button type="submit" id="btn-submit-order" class="btn btn-primary" style="height: 48px; padding: 0 2rem;">
             Place Demo Order

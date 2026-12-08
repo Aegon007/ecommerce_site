@@ -390,13 +390,13 @@ git pull --ff-only && npm ci --omit=dev --ignore-scripts
 - **Logo 和轮播图。** 保留原来的 Logo 和第一张 Banner，另有两张可选图片，最多三张。选图后调整裁剪范围，填写图片说明。首页支持前后切换和暂停，手机上也可以操作。
 - **Banner 文案。** 标题、说明、按钮文字及本站链接，例如 `/products.html` 或 `/contact.html`。
 - **Contact details。** 公开联系邮箱、电话、地址、WhatsApp 号码。WhatsApp 填国家区号和数字，可以以 `+` 开头。留空的联系方式在前台隐藏。
-- **Newsletter & footer / Payment names。** 订阅区域的标题、说明、页脚附注，以及 About 和 Social 下方的一排支付名称。支付名称每行填写一个，清空后隐藏该排。这些是展示文字。
+- **Newsletter & footer / Payment。** 编辑订阅区域的标题、说明、页脚附注。Payment 是 Social 左侧的独立一列；支付名称每行一个，清空后隐藏该列。PayPal、Alipay、Lianlian 各有二维码上传框。选择图片并调整正方形裁剪，点 **Save website settings** 后，访客点击对应名称或图标会在弹窗中看到二维码。勾选 **Remove … QR code** 并保存即可删除，未上传时弹窗会提示访客联系你。其他自定义支付名称仍会显示，但没有对应上传框。
 - **About Freeflyice links / Social links。** 点 Add 添加名称和链接，Move up 调整顺序，Remove 移除。社媒使用完整的 `https://...` 地址，留空链接时只展示平台名称。页脚菜单支持本站路径。默认提供参考图中的五个 About 菜单和五个社媒名称，已保存的自定义菜单继续使用原来的值。
 - **Our story / Refund/Return Policy / Frequently asked questions。** 编辑关于我们、退换政策和常见问题。内置页面分别是 `/info.html?page=about`、`/info.html?page=returns`、`/info.html?page=faq`，支持文本与换行。默认的 Track Your Order 菜单打开联系表单，供客户咨询订单。
 
 完成后点击 **Save website settings**，刷新前台确认。**Clear selection** 撤销本次选图，默认素材或 Remove slide 的复选框会在保存时重置相应图片。**Reload saved settings** 重新载入已保存的配置。
 
-图片支持 JPG、PNG 和 WebP 原图，每张最多 10 MB。Logo 至少 128 × 128 像素，裁剪为 512 × 512 并保留透明背景。Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。
+图片支持 JPG、PNG 和 WebP 原图，每张最多 10 MB。Logo 和付款二维码至少 128 × 128 像素，裁剪为 512 × 512 并无损保存；Banner 至少 800 × 500 像素，按 8:5 裁剪为 1,600 × 1,000。二维码会公开显示给访客，保存后请用手机实际扫描核对收款账户。
 
 **正式站后台填写的具体值和图片保存在服务器当前的 SQLite 数据库中，随数据库备份。** 邮箱、社媒账号和链接可以直接在后台设置，推送 GitHub 时只提交程序代码。本机测试数据库和服务器数据库各自保存配置。访客可以看到你发布的联系方式和链接，SMTP 等密钥继续放在服务器 `.env` 中。
 

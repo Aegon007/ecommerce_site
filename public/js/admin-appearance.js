@@ -11,7 +11,10 @@ const appearanceEditors = {
   logo: createProductImageEditor(appearanceForm, { selector: '[data-logo-image]', title: 'Logo', width: 512, height: 512, minWidth: 128, minHeight: 128, transparent: true }),
   banner: createProductImageEditor(appearanceForm, { selector: '[data-banner-image]', title: 'Slide 1', width: 1600, height: 1000, minWidth: 800, minHeight: 500 }),
   banner2: createProductImageEditor(appearanceForm, { selector: '[data-banner2-image]', title: 'Slide 2 (optional)', width: 1600, height: 1000, minWidth: 800, minHeight: 500 }),
-  banner3: createProductImageEditor(appearanceForm, { selector: '[data-banner3-image]', title: 'Slide 3 (optional)', width: 1600, height: 1000, minWidth: 800, minHeight: 500 })
+  banner3: createProductImageEditor(appearanceForm, { selector: '[data-banner3-image]', title: 'Slide 3 (optional)', width: 1600, height: 1000, minWidth: 800, minHeight: 500 }),
+  paypal_qr: createProductImageEditor(appearanceForm, { selector: '[data-paypal-qr-image]', title: 'PayPal payment QR code', width: 512, height: 512, minWidth: 128, minHeight: 128, transparent: true }),
+  alipay_qr: createProductImageEditor(appearanceForm, { selector: '[data-alipay-qr-image]', title: 'Alipay payment QR code', width: 512, height: 512, minWidth: 128, minHeight: 128, transparent: true }),
+  lianlian_qr: createProductImageEditor(appearanceForm, { selector: '[data-lianlian-qr-image]', title: 'Lianlian payment QR code', width: 512, height: 512, minWidth: 128, minHeight: 128, transparent: true })
 };
 let appearanceRevision = null;
 const appearanceImageKinds = Object.keys(appearanceEditors);

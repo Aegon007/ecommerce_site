@@ -226,7 +226,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/admin/site-settings' && method === 'GET') return sendJson(res, 200, getSiteSettings());
       if (pathname === '/api/admin/site-settings' && method === 'PUT') {
         rateLimit(req, 'site-appearance', 20);
-        return sendJson(res, 200, await updateSiteSettings(await parseJsonBody(req, PRODUCT_BODY_LIMIT * 4)));
+        return sendJson(res, 200, await updateSiteSettings(await parseJsonBody(req, PRODUCT_BODY_LIMIT * 8)));
       }
       if (pathname === '/api/admin/subscribers' && method === 'GET') {
         return sendJson(res, 200, { subscribers: subscriberList() });

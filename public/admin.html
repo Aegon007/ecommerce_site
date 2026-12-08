@@ -48,7 +48,7 @@
     }
     .metric-card-title {
       font-size: 0.8rem;
-      font-weight: 800;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--text-muted);
@@ -56,7 +56,7 @@
     }
     .metric-card-val {
       font-size: 2.1rem;
-      font-weight: 900;
+      font-weight: 600;
       color: var(--text-main);
     }
     .admin-table {
@@ -75,7 +75,7 @@
       text-transform: uppercase;
       font-size: 0.75rem;
       letter-spacing: 0.5px;
-      background: #fbf9f5;
+      background: var(--bg-primary);
     }
     .catalog-filter-btn {
       padding: 0.4rem 0.85rem;
@@ -106,7 +106,7 @@
           <div class="nav-brand-icon">F</div>
           <span>Freeflyice</span>
         </a>
-        <span style="background: var(--primary-light); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 800; border: 1px solid rgba(217, 83, 40, 0.3);">
+        <span style="background: var(--primary-light); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border-color);">
           ADMIN
         </span>
       </div>
@@ -126,7 +126,7 @@
       <div style="width: 68px; height: 68px; background: var(--primary-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1.5rem; color: var(--primary); box-shadow: 0 4px 12px var(--primary-glow);">
         🔐
       </div>
-      <h2 style="font-size: 1.6rem; font-weight: 900; color: var(--text-main); margin-bottom: 0.5rem;">Admin Verification</h2>
+      <h2 style="font-size: 1.6rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.5rem;">Admin Verification</h2>
       <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.75rem; line-height: 1.5;">
         Sign in to manage the product catalog and customer inquiries.
       </p>
@@ -156,7 +156,7 @@
   <main id="admin-dashboard-view" class="container" style="display: none; padding: 2.5rem 1.5rem 5rem; flex: 1;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
       <div>
-        <h1 style="font-size: 1.85rem; font-weight: 900; color: var(--text-main);">Site administration</h1>
+        <h1 style="font-size: 1.85rem; font-weight: 600; color: var(--text-main);">Site administration</h1>
         <p style="color: var(--text-muted); font-size: 0.95rem;">
           Signed in as <strong id="admin-user-display" style="color: var(--primary);">admin</strong>
         </p>
@@ -289,9 +289,15 @@
       </div>
     </section>
     <section class="settings-section">
-      <h3>Payment names</h3>
-      <label class="form-label" for="footer-payment-methods">Names shown below About and Social, one per line</label>
+      <h3>Payment</h3>
+      <label class="form-label" for="footer-payment-methods">Names shown in the Payment column, one per line</label>
       <textarea id="footer-payment-methods" name="payment_methods" class="form-control" rows="3" maxlength="327"></textarea>
+      <p class="contact-note">Upload a separate QR code for each payment name. Visitors can view it by clicking that payment image. Images are saved in this server's database.</p>
+      <div class="appearance-images">
+        <div class="appearance-image-card"><div data-paypal-qr-image></div><label class="appearance-reset"><input type="checkbox" name="reset_paypal_qr"/> Remove PayPal QR code</label></div>
+        <div class="appearance-image-card"><div data-alipay-qr-image></div><label class="appearance-reset"><input type="checkbox" name="reset_alipay_qr"/> Remove Alipay QR code</label></div>
+        <div class="appearance-image-card"><div data-lianlian-qr-image></div><label class="appearance-reset"><input type="checkbox" name="reset_lianlian_qr"/> Remove Lianlian QR code</label></div>
+      </div>
     </section>
     <section class="settings-section">
       <h3>About Freeflyice links</h3>
@@ -358,7 +364,7 @@
 
       <!-- Low Stock Warnings -->
       <div class="card" style="margin-bottom: 2.5rem;">
-        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem;">⚠️ Inventory Replenishment Needed</h3>
+        <h3 style="font-size: 1.15rem; font-weight: 600; color: var(--text-main); margin-bottom: 1rem;">⚠️ Inventory Replenishment Needed</h3>
         <div style="overflow-x: auto;">
           <table class="admin-table">
             <thead>
@@ -382,7 +388,7 @@
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
           <div>
-            <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">Catalog Products & Shelf Control</h3>
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main);">Catalog Products & Shelf Control</h3>
             <p style="font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem;">
               Click <strong>"Take Off Shelf"</strong> to hide an item from customers without deleting it, or <strong>"Put On Shelf"</strong> to restore it immediately.
             </p>
@@ -426,7 +432,7 @@
     <!-- TAB 3: ORDERS -->
     <div id="tab-orders" class="admin-tab-content" style="display: none;">
       <div class="card">
-        <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 1.25rem;">Customer Orders List</h3>
+        <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.25rem;">Customer Orders List</h3>
         <div style="overflow-x: auto;">
           <table class="admin-table">
             <thead>
@@ -454,7 +460,7 @@
       <div class="card" style="margin-bottom: 2rem; border-left: 6px solid var(--primary);">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
           <div>
-            <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">🗄️ Active SQL Database Information</h3>
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-main);">🗄️ Active SQL Database Information</h3>
             <p style="color: var(--text-muted); font-size: 0.875rem;">
               This store runs on an embedded, ACID-compliant SQLite 3 relational database. All catalog edits and orders persist automatically.
             </p>
@@ -492,7 +498,7 @@
 
       <!-- Server & Health Card -->
       <div class="card" style="margin-bottom: 2rem;">
-        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin-bottom: 1.25rem;">Live Server Status (`/api/health`)</h3>
+        <h3 style="font-size: 1.15rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.25rem;">Live Server Status (`/api/health`)</h3>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
           <div>
             <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Status</div>
@@ -550,7 +556,7 @@
   <div class="modal-overlay" id="add-product-modal">
     <div class="modal-dialog">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-        <h2 style="color: var(--text-main); font-size: 1.35rem; font-weight: 900;">Add New Product to Store</h2>
+        <h2 style="color: var(--text-main); font-size: 1.35rem; font-weight: 600;">Add New Product to Store</h2>
         <button type="button" data-close-product-modal="add" aria-label="Close" style="color: var(--text-muted); font-size: 1.5rem; font-weight: 700;">×</button>
       </div>
 
@@ -612,7 +618,7 @@
   <div class="modal-overlay" id="edit-product-modal">
     <div class="modal-dialog">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-        <h2 style="color: var(--text-main); font-size: 1.35rem; font-weight: 900;">Edit Product Details</h2>
+        <h2 style="color: var(--text-main); font-size: 1.35rem; font-weight: 600;">Edit Product Details</h2>
         <button type="button" data-close-product-modal="edit" aria-label="Close" style="color: var(--text-muted); font-size: 1.5rem; font-weight: 700;">×</button>
       </div>
 

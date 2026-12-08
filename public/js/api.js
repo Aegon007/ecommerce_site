@@ -158,7 +158,7 @@ function productCardMarkup(product) {
     </div>
     <div class="product-card-body"><div class="product-card-category">${escapeHTML(product.category)}</div>
       <h3 class="product-card-title"><a href="${href}">${escapeHTML(product.name)}</a></h3>
-      <div class="product-card-footer"><a class="text-button" href="${href}">View product <span aria-hidden="true">↗</span></a></div>
+      <div class="product-card-footer"><a class="text-button" href="${href}">View</a></div>
     </div></article>`;
 }
 document.addEventListener('error', event => {
