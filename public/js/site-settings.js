@@ -21,11 +21,23 @@ function applyBrandSettings(settings) {
 let bannerTimer;
 const inquiryEnvelopeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>';
 
-function renderSiteLinks(container, links) {
+const socialLogos = new Map(['facebook', 'youtube', 'instagram', 'tiktok', 'linkedin'].map(name => [name, `/images/social-logos/${name}.svg`]));
+
+function renderSiteLinks(container, links, showSocialIcons = false) {
   container.replaceChildren();
   for (const item of links) {
     const link = document.createElement(item.url ? 'a' : 'span');
     link.textContent = item.label;
+    const socialLogo = showSocialIcons && socialLogos.get(item.label.trim().toLowerCase());
+    if (socialLogo) {
+      link.classList.add('footer-social-link');
+      const image = document.createElement('img');
+      image.src = socialLogo;
+      image.alt = '';
+      image.width = image.height = 24;
+      image.loading = 'lazy';
+      link.append(image);
+    }
     if (item.icon === 'envelope') {
       link.classList.add('footer-inquiry-link');
       link.insertAdjacentHTML('beforeend', inquiryEnvelopeIcon);
@@ -140,7 +152,7 @@ function applySiteSettings(settings) {
     footer.querySelector('[data-newsletter-description]').textContent = settings.newsletter_description;
     footer.querySelector('[data-footer-note]').textContent = settings.footer_note;
     renderSiteLinks(footer.querySelector('[data-footer-links]'), settings.footer_links);
-    renderSiteLinks(footer.querySelector('[data-social-links]'), settings.social_links);
+    renderSiteLinks(footer.querySelector('[data-social-links]'), settings.social_links, true);
     const social = footer.querySelector('.footer-social');
     social.hidden = !settings.social_links.length;
     const paymentColumn = footer.querySelector('.footer-payment');
