@@ -16,12 +16,6 @@ function applyBrandSettings(settings) {
     image.src = imageAssetURL(settings.banner_url);
     image.alt = settings.banner_alt;
   }
-  for (const field of ['title', 'description', 'button_text']) {
-    const element = document.querySelector(`[data-site-${field.replaceAll('_', '-')}]`);
-    if (element) element.textContent = settings[field];
-  }
-  const button = document.querySelector('[data-site-button]');
-  if (button) button.href = settings.button_url;
 }
 
 let bannerTimer;

@@ -11,15 +11,11 @@
 .icon-link { width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 50%; }
 .icon-link svg { width: 24px; height: 24px; }
 .icon-link:hover { background: var(--bg-surface); border-color: var(--border-color); }
-.scene-hero.container { position: relative; display: grid; align-items: end; min-height: clamp(440px, 41vw, 560px); padding: clamp(1.5rem, 4vw, 3rem) 4% clamp(4rem, 5vw, 5rem); margin-top: 1.5rem; border-radius: var(--radius-lg); background: var(--bg-sage); overflow: hidden; }
+.scene-hero.container { position: relative; min-height: clamp(440px, 41vw, 560px); padding: 0; margin-top: 1.5rem; border-radius: var(--radius-lg); background: var(--bg-sage); overflow: hidden; }
 .hero-slides { position: absolute; inset: 0; }
 .hero-slides, .hero-slides img { width: 100%; height: 100%; }
 .hero-slides img { object-fit: cover; object-position: center; }
 .hero-slides img[hidden] { display: none; }
-.scene-copy { position: relative; width: 100%; max-width: 440px; padding: 1.8rem 2rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-main); box-shadow: var(--shadow-md); }
-.scene-copy h1 { font-size: clamp(2.5rem, 3.6vw, 3.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; margin-bottom: 1rem; overflow-wrap: anywhere; }
-.scene-copy p { font-size: var(--text-body-size); line-height: 1.65; margin-bottom: 1.5rem; color: var(--text-muted); }
-.scene-copy .btn { box-shadow: none; }
 .hero-controls { position: absolute; right: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .6rem; padding: .25rem; border-radius: var(--radius-sm); background: var(--bg-surface); font-size: var(--text-small-size); color: var(--text-main); }
 .hero-controls[hidden] { display: none; }
 .hero-controls button { min-width: 38px; min-height: 38px; padding: .4rem; }
@@ -120,10 +116,7 @@
   .footer-directory { grid-template-columns: repeat(3, max-content); justify-content: start; margin-top: 2rem; }
 }
 @media (max-width: 760px) {
-  .scene-hero.container { margin-top: .7rem; min-height: 480px; padding: 2rem 4% 5rem; }
-  .scene-copy { max-width: 380px; padding: 1.3rem; }
-  .scene-copy h1 { font-size: 2.5rem; }
-  .scene-copy p { font-size: var(--text-small-size); }
+  .scene-hero.container { margin-top: .7rem; min-height: 480px; }
   .fly-site .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-columns.container { grid-template-columns: minmax(0, 1fr); }
   .footer-directory { grid-column: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 3rem; }

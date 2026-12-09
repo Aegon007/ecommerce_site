@@ -3,7 +3,7 @@ const appearanceFields = document.getElementById('appearance-fields');
 const appearanceStatus = document.getElementById('appearance-status');
 const appearanceReload = document.getElementById('appearance-reload');
 const appearanceTextFields = [
-  'title', 'description', 'button_text', 'button_url', 'banner_alt', 'banner2_alt', 'banner3_alt',
+  'banner_alt', 'banner2_alt', 'banner3_alt',
   'contact_email', 'contact_phone', 'contact_address', 'whatsapp_number', 'about_text', 'returns_text',
   'newsletter_title', 'newsletter_description', 'footer_note'
 ];
