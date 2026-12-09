@@ -181,15 +181,9 @@ function applySiteSettings(settings) {
     }
     const contacts = [{ label: 'Send an inquiry', url: '/contact.html', icon: 'envelope' }];
     if (settings.whatsapp_number) contacts.push({ label: 'WhatsApp ↗', url: 'https://wa.me/' + settings.whatsapp_number.replace('+', '') });
-    if (settings.contact_email) contacts.push({ label: settings.contact_email, url: 'mailto:' + encodeURIComponent(settings.contact_email).replace('%40', '@') });
     if (settings.contact_phone) contacts.push({ label: settings.contact_phone, url: 'tel:' + settings.contact_phone.replace(/[^+\d]/g, '') });
     const contact = footer.querySelector('[data-footer-contact]');
     renderSiteLinks(contact, contacts);
-    if (settings.contact_address) {
-      const address = document.createElement('p');
-      address.textContent = settings.contact_address;
-      contact.append(address);
-    }
   }
   const info = document.querySelector('[data-info-content]');
   if (info) {

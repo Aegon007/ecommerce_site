@@ -434,7 +434,7 @@ git pull --ff-only && npm ci --omit=dev --ignore-scripts
 
 - **Logo 和轮播图。** 保留原来的 Logo 和第一张 Banner，另有两张可选图片，最多三张。选图后调整裁剪范围，填写图片说明。首页支持前后切换和暂停，手机上也可以操作。
 - **Banner 展示。** 首页 Banner 只展示产品图片，不再叠加标题、说明卡片或 Browse products 按钮。后台可上传轮播图片及填写图片描述；多张图片仍支持切换和暂停。
-- **Contact details。** 公开联系邮箱、电话、地址、WhatsApp 号码。WhatsApp 填国家区号和数字，可以以 `+` 开头。留空的联系方式在前台隐藏。
+- **Contact details。** 保存联系邮箱、电话、地址、WhatsApp 号码。页脚显示询盘入口，以及已填写的电话和 WhatsApp；邮箱和地址不在页脚显示。WhatsApp 填国家区号和数字，可以以 `+` 开头。留空的电话或 WhatsApp 在前台隐藏。
 - **Newsletter & footer / Payment。** 编辑订阅区域的标题、说明、页脚附注。订阅标题和说明留空时使用默认文案。Payment 是 Social 左侧的独立一列；支付名称每行一个，未设置或清空时默认显示 PayPal、Alipay、Lianlian。三种支付方式各有二维码上传框。选择图片并调整正方形裁剪，点 **Save website settings** 后，访客点击对应名称或图标会在弹窗中看到二维码。勾选 **Remove … QR code** 并保存即可删除，未上传时弹窗会提示访客联系你。其他自定义支付名称仍会显示，但没有对应上传框。
 - **About Freeflyice links / Social links。** 点 Add 添加名称和链接，Move up 调整顺序，Remove 移除。社媒使用完整的 `https://...` 地址，留空链接时只展示平台名称。页脚菜单支持本站路径。默认提供参考图中的五个 About 菜单和五个社媒名称，已保存的自定义菜单继续使用原来的值。
 - **Our story / Refund/Return Policy / Frequently asked questions。** 编辑关于我们、退换政策和常见问题。内置页面分别是 `/info.html?page=about`、`/info.html?page=returns`、`/info.html?page=faq`，支持文本与换行。默认的 Track Your Order 菜单打开联系表单，供客户咨询订单。
